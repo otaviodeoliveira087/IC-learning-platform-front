@@ -34,7 +34,7 @@ export default function AppRoutes() {
         <Route path="/pendentes" element={<UsuariosPendentes />} />
         <Route path="/meus-cursos" element={<MeusCursos />} />
         <Route path="/criar-avaliacao" element={<CriarAvaliacao />} />
-        <Route path="//avaliacao/:tentativaId" element={<Avaliacao />} />
+        <Route path="/avaliacao/:tentativaId" element={<Avaliacao />} />
         <Route path="/resultado/:id" element={<ResultadoAvaliacao />} />
         <Route path="/pendentes-prova" element={<SolicitacaoProva />} />
       </Routes>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import NavBar from "../components/NavBar";
+import api from "../service/api";
 
 type Usuario = {
     id: number;
@@ -32,24 +33,7 @@ export default function AreaCandidato() {
     useEffect(() => {
         async function carregarDados() {
             try {
-                const token =
-                    localStorage.getItem(
-                        "token"
-                    );
-
-                const response =
-                    await fetch(
-                        "https://api-ic-93507123097.southamerica-east1.run.app/area-candidato/me",
-                        {
-                            headers: {
-                                Authorization:
-                                    `Bearer ${token}`,
-                            },
-                        }
-                    );
-
-                const data =
-                    await response.json();
+                const { data } = await api.get("/area-candidato/me");
 
                 setUser(data.usuario);
                 setCursos(data.cursos);
