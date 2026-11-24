@@ -8,6 +8,10 @@ export const GetCursos =
                 "/curso/all"
             );
 
+        if (!Array.isArray(response.data)) {
+            throw new Error("A API não retornou uma lista de cursos");
+        }
+
         return response.data;
     };
 

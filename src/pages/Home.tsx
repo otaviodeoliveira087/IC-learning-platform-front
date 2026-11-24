@@ -39,7 +39,7 @@ export default function Home() {
           <div className="">
 
             <span className="bg-blue-500/20 text-blue-300 px-4 py-2 rounded-full text-sm">
-              Mais de 100 cursos disponíveis
+              Aprenda no seu ritmo
             </span>
 
             <h1 className="mt-6 md:text-6xl text-3xl font-extrabold leading-tight">

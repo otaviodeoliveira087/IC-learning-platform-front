@@ -13,15 +13,27 @@ interface Course {
 
 export default function Cursos() {
     const [cursos, setCursos] = useState<Course[]>([]);
+    const [estado, setEstado] = useState<"carregando" | "pronto" | "erro">("carregando");
+    const [tentativa, setTentativa] = useState(0);
 
     useEffect(() => {
+        let ativo = true;
         const fetchCursos = async () => {
-            const data = await GetCursos();
-            setCursos(data);
+            setEstado("carregando");
+            try {
+                const data = await GetCursos();
+                if (ativo) {
+                    setCursos(data);
+                    setEstado("pronto");
+                }
+            } catch {
+                if (ativo) setEstado("erro");
+            }
         };
-        fetchCursos();
+        void fetchCursos();
 
-    }, []);
+        return () => { ativo = false; };
+    }, [tentativa]);
 
 
 
@@ -180,74 +192,41 @@ export default function Cursos() {
 
                 </div>
 
-                <section className="max-w-7xl mx-auto py-12 px-6">
-
-                    <div className="grid md:grid-cols-4 gap-6">
-
-                        <div className="bg-slate-900 rounded-xl p-6">
-
-                            <h2 className="text-3xl font-bold">
-                                {cursos.length}
-                            </h2>
-
-                            <p className="text-gray-400">
-                                Cursos
-                            </p>
-
-                        </div>
-
-                        <div className="bg-slate-900 rounded-xl p-6">
-
-                            <h2 className="text-3xl font-bold">
-                                +1500
-                                {/* {estatisticas.alunos} */}
-                            </h2>
-
-                            <p className="text-gray-400">
-                                Alunos
-                            </p>
-
-                        </div>
-
-                        <div className="bg-slate-900 rounded-xl p-6">
-
-                            <h2 className="text-3xl font-bold">
-                                97%
-                            </h2>
-
-                            <p className="text-gray-400">
-                                Satisfação
-                            </p>
-
-                        </div>
-
-                        <div className="bg-slate-900 rounded-xl p-6">
-
-                            <h2 className="text-3xl font-bold">
-                                +50
-                                {/* {estatisticas.professores} */}
-                            </h2>
-
-                            <p className="text-gray-400">
-                                Professores
-                            </p>
-
-                        </div>
-
-                    </div>
-
+                <section className="max-w-7xl mx-auto py-12 px-6" aria-live="polite">
+                    <p className="text-gray-400">
+                        <span className="text-3xl font-bold text-white mr-2">
+                            {estado === "pronto" ? cursos.length : "—"}
+                        </span>
+                        cursos disponíveis
+                    </p>
                 </section>
 
                 <hr className="mb-12 mx-30" />
 
-                {cursosFiltrados.length === 0 ? (
+                {estado === "carregando" ? (
+                    <div id="lista-cursos" className="text-center py-20" role="status">
+                        Carregando cursos...
+                    </div>
+                ) : estado === "erro" ? (
+                    <div id="lista-cursos" className="text-center py-20" role="alert">
+                        <h2 className="text-2xl font-bold">Não foi possível carregar os cursos</h2>
+                        <p className="text-gray-400 mt-3">Confira sua conexão e tente novamente.</p>
+                        <button
+                            type="button"
+                            onClick={() => setTentativa((atual) => atual + 1)}
+                            className="mt-6 bg-blue-600 px-6 py-3 rounded-xl hover:bg-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-400"
+                        >
+                            Tentar novamente
+                        </button>
+                    </div>
+                ) : cursosFiltrados.length === 0 ? (
                     <div id="lista-cursos" className="text-center py-20">
                         <h2 className="text-2xl font-bold">
-                            Nenhum curso encontrado
+                            {cursos.length === 0 ? "Ainda não há cursos publicados" : "Nenhum curso encontrado"}
                         </h2>
 
                         <p className="text-gray-400 mt-3">
-                            Tente pesquisar por outro termo.
+                            {cursos.length === 0 ? "Volte em breve para conferir as novidades." : "Tente pesquisar por outro termo."}
                         </p>
                     </div>
                 ) : (
