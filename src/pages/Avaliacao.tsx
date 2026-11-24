@@ -348,7 +348,7 @@ export default function Avaliacao() {
                             </li>
 
                             <li>
-                                Se você fechar a prova antes do tempo acabar, ela será considerada como não finalizada e será necessário pedir autorização para refazer.
+                                Se você fechar a prova antes de finalizar, poderá abrir a mesma tentativa novamente.
                             </li>
 
                         </ul>

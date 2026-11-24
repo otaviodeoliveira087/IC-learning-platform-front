@@ -429,7 +429,7 @@ export default function ResultadoAvaliacao() {
                         {/* REVISÃO APROVADA                         */}
                         {/* ========================================= */}
 
-                        {revisaoAprovada && (
+                        {revisaoAprovada && qtdTentativas === 3 && (
 
                             <div className="bg-green-900/20 border border-green-700 rounded-xl p-5">
 
@@ -468,7 +468,7 @@ export default function ResultadoAvaliacao() {
                         {/* REVISÃO PENDENTE                         */}
                         {/* ========================================= */}
 
-                        {!revisaoAprovada && revisaoPendente && (
+                        {revisaoPendente && qtdTentativas === 3 && (
 
                             <div className="bg-yellow-900/20 border border-yellow-700 rounded-xl p-5">
 
@@ -495,9 +495,9 @@ export default function ResultadoAvaliacao() {
                         {/* MENOS DE 3 TENTATIVAS                    */}
                         {/* ========================================= */}
 
-                        {!revisaoAprovada && !revisaoPendente && qtdTentativas < 2 && (
+                        {qtdTentativas < 3 && (
 
-                            <div className="bg-blue-900/10 border border-blue-800 rounded-xlp-5">
+                            <div className="bg-blue-900/10 border border-blue-800 rounded-xl p-5">
 
                                 <p className="font-semibold text-blue-400">
                                     Você pode realizar uma nova tentativa
@@ -527,7 +527,7 @@ export default function ResultadoAvaliacao() {
 
                         {!revisaoAprovada &&
                             !revisaoPendente &&
-                            qtdTentativas > 2 &&
+                            qtdTentativas === 3 &&
                             revisaoRejeitada && (
 
                                 <div className="bg-red-900/20 border border-red-700 rounded-xl p-5">
@@ -557,7 +557,7 @@ export default function ResultadoAvaliacao() {
 
                         {/* Revisão aprovada e prova respondida sem nota mínima */}
 
-                        {qtdTentativas > 3 && (
+                        {qtdTentativas >= 4 && (
                             <div className="bg-red-900/10 border border-red-800 rounded-xl p-5">
                                 <p>Você ja realizou todas as tentativas disponíveis.</p>
                             </div>
@@ -565,13 +565,13 @@ export default function ResultadoAvaliacao() {
 
 
                         {/* ========================================= */}
-                        {/* 2 TENTATIVAS - SEM SOLICITAÇÃO          */}
+                        {/* 3 TENTATIVAS - SEM SOLICITAÇÃO          */}
                         {/* ========================================= */}
 
                         {!revisaoAprovada &&
                             !revisaoPendente &&
                             !revisaoRejeitada &&
-                            qtdTentativas == 2 && (
+                            qtdTentativas === 3 && (
 
                                 <div className="bg-red-900/10 border border-red-800 rounded-xl p-5">
 
@@ -580,7 +580,7 @@ export default function ResultadoAvaliacao() {
                                     </p>
 
                                     <p className="text-sm text-gray-400 mt-2">
-                                        Você realizou as 2 tentativas disponíveis
+                                        Você realizou as 3 tentativas disponíveis
                                         para esta avaliação.
                                     </p>
 
