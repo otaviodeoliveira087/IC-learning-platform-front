@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
 import NavBar from "../components/NavBar";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { ChevronDown, PlayCircle, FileText, ClipboardCheck } from "lucide-react";
@@ -10,7 +11,7 @@ import { IniciarProva } from "../service/avaliacaoService";
 interface Material {
     mat_id: number;
     mat_titulo: string;
-    mat_url: string;
+    mat_url: string | null;
     mat_ordem: number;
 
     tim_tipo_matarial: {
@@ -56,6 +57,8 @@ export default function DetalheCurso() {
     const navigate = useNavigate();
 
     const [curso, setCurso] = useState<Curso | null>(null);
+    const [estado, setEstado] = useState<"carregando" | "pronto" | "erro" | "indisponivel">("carregando");
+    const [tentativa, setTentativa] = useState(0);
     const [moduloAberto, setModuloAberto] = useState<number | null>(null);
 
     const [materialSelecionado, setMaterialSelecionado] = useState<Material | null>(null);
@@ -82,7 +85,10 @@ export default function DetalheCurso() {
     } | null>(null);
 
     useEffect(() => {
-        if (!id) return;
+        if (!id) {
+            setEstado("indisponivel");
+            return;
+        }
 
         const userStorage = localStorage.getItem("user");
 
@@ -92,33 +98,46 @@ export default function DetalheCurso() {
             return;
         }
 
+        let ativo = true;
         const fetchCurso = async () => {
+            setEstado("carregando");
             try {
                 const user = JSON.parse(userStorage);
 
                 const data = await GetCursoId(id);
-
-                setCurso(data);
+                if (!data) {
+                    if (ativo) setEstado("indisponivel");
+                    return;
+                }
 
                 const matriculaData = await BuscarMatriculaCurso(
                     user.usu_id,
                     Number(id)
                 );
 
-                if (matriculaData) {
-                    setMatricula({
+                if (ativo) {
+                    setCurso(data);
+                    setMatricula(matriculaData ? {
                         matriculado: true,
                         progresso: matriculaData.progresso ?? 0,
                         mac_id: matriculaData.mac_id,
-                    });
+                    } : null);
+                    setEstado("pronto");
                 }
             } catch (error) {
                 console.error("Erro ao carregar curso:", error);
+                if (axios.isAxiosError(error) && error.response?.status === 401) {
+                    if (ativo) navigate("/login");
+                    return;
+                }
+                if (ativo) setEstado(axios.isAxiosError(error) && error.response?.status === 404
+                    ? "indisponivel" : "erro");
             }
         };
 
-        fetchCurso();
-    }, [id, navigate]);
+        void fetchCurso();
+        return () => { ativo = false; };
+    }, [id, navigate, tentativa]);
 
     const toggleModulo = (id: number) => {
         setModuloAberto(moduloAberto === id ? null : id);
@@ -206,7 +225,8 @@ export default function DetalheCurso() {
 
         } catch (error) {
             console.error("err:", error);
-            alert("Você já está matriculado.");
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            alert(typeof mensagem === "string" ? mensagem : "Não foi possível realizar a matrícula. Tente novamente.");
         }
     };
 
@@ -233,6 +253,10 @@ export default function DetalheCurso() {
                     Selecione um conteúdo para visualizar
                 </div>
             );
+        }
+
+        if (!materialSelecionado.mat_url) {
+            return <div className="text-gray-400">Este material está indisponível no momento.</div>;
         }
 
         const tipo = materialSelecionado.tim_tipo_matarial?.tim_nome?.toLowerCase();
@@ -308,10 +332,26 @@ export default function DetalheCurso() {
         );
     };
 
-    if (!curso) {
+    if (estado !== "pronto" || !curso) {
         return (
-            <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center">
-                Carregando curso...
+            <div className="min-h-screen bg-gray-950 text-white">
+                <NavBar />
+                <main className="mx-auto max-w-2xl px-6 py-24 text-center" aria-live="polite">
+                    <h1 className="text-3xl font-bold">
+                        {estado === "carregando" ? "Carregando curso..." :
+                            estado === "indisponivel" ? "Curso indisponível" : "Não foi possível carregar o curso"}
+                    </h1>
+                    {estado !== "carregando" && (
+                        <div className="mt-6 flex justify-center gap-3">
+                            {estado === "erro" && (
+                                <button className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                    onClick={() => setTentativa((valor) => valor + 1)}>Tentar novamente</button>
+                            )}
+                            <button className="rounded-lg border border-gray-600 px-5 py-3 font-semibold hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                onClick={() => navigate("/cursos")}>Voltar aos cursos</button>
+                        </div>
+                    )}
+                </main>
             </div>
         );
     }
