@@ -44,6 +44,8 @@ interface Tentativa {
 export default function Avaliacao() {
 
     const [prova, setProva] = useState<Tentativa | null>(null);
+    const [erroCarregamento, setErroCarregamento] = useState(false);
+    const [recarregar, setRecarregar] = useState(0);
 
     const navigate = useNavigate();
 
@@ -107,7 +109,7 @@ export default function Avaliacao() {
 
     useEffect(() => {
 
-        if (!prova) return;
+        if (!prova || !avaliacaoIniciada) return;
 
         if (tempoRestante > 0) return;
 
@@ -217,12 +219,51 @@ export default function Avaliacao() {
 
     useEffect(() => {
 
-        if (!tentativaId) return;
+        const id = Number(tentativaId);
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            setErroCarregamento(true);
+            return;
+        }
 
-        BuscarTentativa(Number(tentativaId))
-            .then(setProva);
+        let ativo = true;
+        setErroCarregamento(false);
+        setProva(null);
 
-    }, [tentativaId]);
+        BuscarTentativa(id)
+            .then(data => {
+                if (!ativo) return;
+                if (!Array.isArray(data?.questoes) || data.questoes.length === 0) {
+                    setErroCarregamento(true);
+                    return;
+                }
+                setProva(data);
+            })
+            .catch(() => {
+                if (ativo) setErroCarregamento(true);
+            });
+
+        return () => { ativo = false; };
+
+    }, [tentativaId, recarregar]);
+
+    if (erroCarregamento)
+        return (
+            <div className="min-h-screen bg-gray-950 text-white">
+                <NavBar />
+                <div className="mx-auto max-w-md px-6 py-20 text-center">
+                    <h1 className="text-2xl font-bold">Não foi possível carregar esta tentativa.</h1>
+                    <p className="mt-3 text-gray-300">Confira sua conexão e tente novamente.</p>
+                    <div className="mt-6 flex justify-center gap-4">
+                        <button onClick={() => setRecarregar(valor => valor + 1)} className="rounded-lg bg-green-600 px-5 py-3 font-semibold">
+                            Tentar novamente
+                        </button>
+                        <button onClick={() => navigate("/")} className="rounded-lg border border-gray-500 px-5 py-3">
+                            Voltar ao início
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
 
     if (!prova)
         return (
