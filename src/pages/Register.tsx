@@ -33,8 +33,6 @@ export default function Register() {
       navigate("/login");
 
     } catch (error: any) {
-      console.error(error);
-
       if (error.response?.data?.message) {
         alert(error.response.data.message);
       } else {

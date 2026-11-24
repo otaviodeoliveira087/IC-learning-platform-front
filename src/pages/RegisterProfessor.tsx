@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom"
 import { usuarioService } from "../service/usuarioService";
+import axios from "axios";
 
 export default function RegisterProfessor() {
   const [form, setForm] = useState({
@@ -61,11 +62,10 @@ export default function RegisterProfessor() {
 
       alert(response.message || "Usuário enviado para análise!");
       navigate("/login");
-    } catch (error: any) {
-      console.error(
-        "Erro no cadastro do professor:",
-        error.response?.data ?? error.message
-      );
+    } catch (error: unknown) {
+      const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+      alert(typeof mensagem === "string" ? mensagem :
+        Array.isArray(mensagem) ? mensagem.join("\n") : "Não foi possível enviar o cadastro. Tente novamente.");
     }
   };
 
@@ -202,12 +202,6 @@ export default function RegisterProfessor() {
                   onChange={handleChange}
                   className="p-3 rounded-lg bg-gray-700 outline-none"
                 />
-
-                <p className="text-sm text-gray-400">
-                  Dúvidas? Entre em contato com a equipe de suporte através do e-mail: <a href="mailto:teste@gmail.com" className="text-blue-400">
-                    teste@gmail.com
-                  </a>
-                </p>
 
               </div>
               <button

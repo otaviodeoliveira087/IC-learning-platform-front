@@ -37,8 +37,6 @@ export default function Login() {
                 navigate("/cursos");
             }
         } catch (error: any) {
-            console.error(error);
-
             if (error.response?.data?.message) {
                 alert(error.response.data.message);
             } else {
