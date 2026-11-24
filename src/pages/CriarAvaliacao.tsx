@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 import NavBar from "../components/NavBar";
 
@@ -221,24 +222,16 @@ export default function CriarAvaliacao() {
         };
 
         try {
-            console.log("JSON ENVIADO:", dados);
-
             await CreateAvaliacao(dados);
 
             alert("Avaliação criada com sucesso.");
 
             navigate("/cursos");
 
-        } catch (error: any) {
-            console.error(
-                "Erro ao criar avaliação:",
-                error.response?.data || error
-            );
-
-            alert(
-                error.response?.data?.message ||
-                "Não foi possível criar a avaliação."
-            );
+        } catch (error: unknown) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            alert(typeof mensagem === "string" ? mensagem :
+                Array.isArray(mensagem) ? mensagem.join("\n") : "Não foi possível criar a avaliação.");
         }
     }
 
