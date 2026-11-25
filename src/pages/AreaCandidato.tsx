@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import NavBar from "../components/NavBar";
 import api from "../service/api";
 
@@ -29,29 +30,69 @@ export default function AreaCandidato() {
 
     const [loading, setLoading] =
         useState(true);
+    const [erro, setErro] = useState<string | null>(null);
+    const [sessaoExpirada, setSessaoExpirada] = useState(false);
+    const [tentativasDeBusca, setTentativasDeBusca] = useState(0);
 
     useEffect(() => {
+        let ativo = true;
+
         async function carregarDados() {
+            setLoading(true);
+            setErro(null);
+            setSessaoExpirada(false);
             try {
                 const { data } = await api.get("/area-candidato/me");
+                if (typeof data?.usuario?.nome !== "string"
+                    || typeof data.usuario.email !== "string"
+                    || !Array.isArray(data.cursos)) {
+                    throw new Error("Resposta incompleta da área do aluno");
+                }
 
-                setUser(data.usuario);
-                setCursos(data.cursos);
+                if (ativo) {
+                    setUser(data.usuario);
+                    setCursos(data.cursos);
+                }
 
             } catch (error) {
-                console.error(error);
+                if (ativo) {
+                    const semAutorizacao = axios.isAxiosError(error) && error.response?.status === 401;
+                    setSessaoExpirada(semAutorizacao);
+                    setErro(semAutorizacao
+                        ? "Sua sessão terminou. Entre novamente para ver seus cursos."
+                        : "Não foi possível carregar sua área do aluno. Tente novamente.");
+                }
             } finally {
-                setLoading(false);
+                if (ativo) setLoading(false);
             }
         }
 
         carregarDados();
-    }, []);
+        return () => { ativo = false; };
+    }, [tentativasDeBusca]);
 
     if (loading) {
         return (
-            <div>
-                Carregando...
+            <div className="min-h-screen bg-gray-950 text-white">
+                <NavBar />
+                <p className="max-w-7xl mx-auto p-6" role="status">Carregando sua área do aluno...</p>
+            </div>
+        );
+    }
+
+    if (erro) {
+        return (
+            <div className="min-h-screen bg-gray-950 text-white">
+                <NavBar />
+                <div className="max-w-7xl mx-auto p-6">
+                    <p role="alert">{erro}</p>
+                    <button
+                        className="mt-4 bg-blue-600 text-white px-5 py-2 rounded-xl"
+                        onClick={() => sessaoExpirada ? navigate("/login") : setTentativasDeBusca((atual) => atual + 1)}
+                    >
+                        {sessaoExpirada ? "Entrar" : "Tentar novamente"}
+                    </button>
+                </div>
             </div>
         );
     }
@@ -133,7 +174,18 @@ export default function AreaCandidato() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols- md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {cursos.length === 0 && (
+                    <div className="p-6">
+                        <p>Você ainda não está matriculado em nenhum curso.</p>
+                        <button
+                            className="mt-4 bg-blue-600 text-white px-5 py-2 rounded-xl"
+                            onClick={() => navigate("/cursos")}
+                        >
+                            Ver cursos
+                        </button>
+                    </div>
+                )}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {cursos.map(
                         (curso) => (
                             <div
