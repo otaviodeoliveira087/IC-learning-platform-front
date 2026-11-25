@@ -23,6 +23,10 @@ export const GetCursosPorUsuario =
                 "/curso/por-usuario/me"
             );
 
+        if (!Array.isArray(response.data)) {
+            throw new Error("A API não retornou os cursos do professor");
+        }
+
         return response.data;
     };
 
@@ -102,7 +106,7 @@ export const BuscaCursoPorTitulo = async (titulo: string) => {
 
     const response =
         await api.get(
-            `/curso/cursos/${titulo}`
+            `/curso/titulo/${encodeURIComponent(titulo)}`
         );
 
     return response.data;

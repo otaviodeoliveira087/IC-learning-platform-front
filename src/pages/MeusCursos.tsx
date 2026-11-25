@@ -19,10 +19,9 @@ export default function MeusCursos() {
     const [cursos, setCursos] =
         useState<Curso[]>([]);
 
-    const [alunos, setAlunos] =
-        useState({
-            totalAlunos: 0,
-        });
+    const [totalMatriculas, setTotalMatriculas] = useState<number | null>(null);
+    const [erroCursos, setErroCursos] = useState(false);
+    const [erroMatriculas, setErroMatriculas] = useState(false);
 
     const [loading, setLoading] =
         useState(true);
@@ -31,6 +30,8 @@ export default function MeusCursos() {
         useState("");
 
     async function carregarCursos() {
+        setLoading(true);
+        setErroCursos(false);
         try {
 
             const data =
@@ -38,22 +39,24 @@ export default function MeusCursos() {
 
             setCursos(data);
 
-        } catch (error) {
-            console.error(error);
+        } catch {
+            setErroCursos(true);
         } finally {
             setLoading(false);
         }
     }
 
     async function carregarAlunos() {
+        setErroMatriculas(false);
         try {
 
             const data = await buscaAlunosProfessor();
 
-            setAlunos(data);
+            setTotalMatriculas(data.totalAlunos);
 
-        } catch (error) {
-            console.error(error);
+        } catch {
+            setTotalMatriculas(null);
+            setErroMatriculas(true);
         }
     }
 
@@ -75,6 +78,23 @@ export default function MeusCursos() {
         return (
             <div className="min-h-screen bg-gray-950 text-white flex items-center justify-center">
                 Carregando...
+            </div>
+        );
+    }
+
+    if (erroCursos) {
+        return (
+            <div className="min-h-screen bg-gray-950 text-white">
+                <NavBar />
+                <div className="max-w-7xl mx-auto p-6">
+                    <p role="alert">Não foi possível carregar seus cursos.</p>
+                    <button
+                        className="mt-4 bg-blue-600 px-5 py-2 rounded-xl"
+                        onClick={() => void carregarCursos()}
+                    >
+                        Tentar novamente
+                    </button>
+                </div>
             </div>
         );
     }
@@ -142,8 +162,16 @@ export default function MeusCursos() {
                         </h2>
 
                         <p className="text-3xl font-bold mt-2">
-                            {alunos.totalAlunos}
+                            {totalMatriculas ?? "—"}
                         </p>
+                        {erroMatriculas && (
+                            <button
+                                className="mt-2 text-sm text-blue-400 underline"
+                                onClick={() => void carregarAlunos()}
+                            >
+                                Falha ao contar matrículas. Tentar novamente
+                            </button>
+                        )}
 
                     </div>
 
