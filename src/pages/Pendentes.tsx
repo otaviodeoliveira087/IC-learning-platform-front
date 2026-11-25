@@ -54,48 +54,50 @@ export default function AprovacaoUsuarios() {
 
     const [loading, setLoading] =
         useState(true);
+    const [erroUsuarios, setErroUsuarios] = useState(false);
+    const [erroCursos, setErroCursos] = useState(false);
+    const [erroAcao, setErroAcao] = useState<string | null>(null);
+    const [processando, setProcessando] = useState(false);
 
     async function carregarDados() {
-
+        setLoading(true);
+        setErroUsuarios(false);
+        setErroCursos(false);
         try {
 
             const usuariosData =
                 await usuarioService
                     .getUsuariosPendentes();
+            if (!Array.isArray(usuariosData)) throw new Error("Lista de usuários inválida");
 
             setUsuarios(
                 usuariosData
             );
 
-        } catch (error) {
-
-            console.error(
-                "Erro usuários:",
-                error
-            );
+        } catch {
+            setErroUsuarios(true);
         }
 
         try {
 
             const cursosData =
                 await GetCursosPendentes();
+            if (!Array.isArray(cursosData)) throw new Error("Lista de cursos inválida");
 
             setCursos(
                 cursosData
             );
 
-        } catch (error) {
-
-            console.error(
-                "Erro cursos:",
-                error
-            );
+        } catch {
+            setErroCursos(true);
         }
 
         setLoading(false);
     }
 
     async function aprovarUsuario(id: number) {
+        setProcessando(true);
+        setErroAcao(null);
         try {
 
 
@@ -103,47 +105,57 @@ export default function AprovacaoUsuarios() {
 
             setUsuarios(prev => prev.filter(usuario => usuario.usu_id !== id));
 
-        } catch (error) {
-            console.error(error);
+        } catch {
+            setErroAcao("Não foi possível aprovar o usuário. Tente novamente.");
+        } finally {
+            setProcessando(false);
         }
     }
 
     async function rejeitarUsuario(id: number) {
+        setProcessando(true);
+        setErroAcao(null);
         try {
 
             await usuarioService.rejeitarUsuario(id);
 
             setUsuarios(prev => prev.filter(usuario => usuario.usu_id !== id));
-        } catch (error) {
-            console.error(error);
+        } catch {
+            setErroAcao("Não foi possível rejeitar o usuário. Tente novamente.");
+        } finally {
+            setProcessando(false);
         }
     }
 
     async function aprovarCurso(id: number) {
-
+        setProcessando(true);
+        setErroAcao(null);
         try {
 
             await AprovarCurso(id);
 
             setCursos(prev => prev.filter(curso => curso.cur_id !== id));
 
-        } catch (error) {
-
-            console.error(error);
+        } catch {
+            setErroAcao("Não foi possível aprovar o curso. Tente novamente.");
+        } finally {
+            setProcessando(false);
         }
     }
 
     async function rejeitarCurso(id: number) {
-
+        setProcessando(true);
+        setErroAcao(null);
         try {
 
             await RejeitarCurso(id);
 
             setCursos(prev => prev.filter(curso => curso.cur_id !== id));
 
-        } catch (error) {
-
-            console.error(error);
+        } catch {
+            setErroAcao("Não foi possível rejeitar o curso. Tente novamente.");
+        } finally {
+            setProcessando(false);
         }
     }
 
@@ -166,6 +178,14 @@ export default function AprovacaoUsuarios() {
 
             <NavBar />
 
+            {erroAcao && (
+                <div role="alert" className="fixed bottom-6 right-6 z-50 max-w-sm rounded-xl border border-red-500 bg-gray-900 p-4 shadow-xl">
+                    <p>{erroAcao}</p>
+                    <button className="mt-2 text-blue-400 underline" onClick={() => setErroAcao(null)}>Fechar</button>
+                </div>
+            )}
+            {processando && <p role="status" className="fixed bottom-6 right-6 z-50 rounded-xl bg-gray-900 p-4 shadow-xl">Salvando decisão...</p>}
+
             <div className="max-w-7xl mx-auto p-6">
 
                 {/* Header */}
@@ -184,7 +204,7 @@ export default function AprovacaoUsuarios() {
                 </div>
 
                 {/* Cards de resumo */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
 
                     <div className="bg-gray-900 p-6 rounded-2xl shadow">
 
@@ -193,7 +213,7 @@ export default function AprovacaoUsuarios() {
                         </h2>
 
                         <p className="text-3xl font-bold mt-2">
-                            {usuarios.length}
+                            {erroUsuarios ? "—" : usuarios.length}
                         </p>
 
                     </div>
@@ -205,19 +225,7 @@ export default function AprovacaoUsuarios() {
                         </h2>
 
                         <p className="text-3xl font-bold mt-2">
-                            {cursos.length}
-                        </p>
-
-                    </div>
-
-                    <div className="bg-gray-900 p-6 rounded-2xl shadow">
-
-                        <h2 className="text-gray-500 text-sm">
-                            Aprovações Hoje
-                        </h2>
-
-                        <p className="text-3xl font-bold mt-2">
-                            0
+                            {erroCursos ? "—" : cursos.length}
                         </p>
 
                     </div>
@@ -225,7 +233,12 @@ export default function AprovacaoUsuarios() {
                 </div>
 
                 {/* Lista */}
-                {usuarios.length === 0 ? (
+                {erroUsuarios ? (
+                    <div role="alert" className="bg-gray-900 rounded-2xl p-10 border border-gray-800">
+                        <p>Não foi possível carregar os usuários pendentes.</p>
+                        <button className="mt-4 text-blue-400 underline" onClick={() => void carregarDados()}>Tentar novamente</button>
+                    </div>
+                ) : usuarios.length === 0 ? (
                     <div className="bg-gray-900 rounded-2xl p-10 text-center border border-gray-800">
 
                         <i className="bi bi-check-circle text-5xl text-green-500"></i>
@@ -335,24 +348,26 @@ export default function AprovacaoUsuarios() {
                                     <div className="flex gap-3 mt-6">
 
                                         <button
-                                            className="flex-1 bg-green-600 hover:bg-green-700 transition py-3 rounded-xl font-semibold"
+                                            className="flex-1 bg-green-600 hover:bg-green-700 transition py-3 rounded-xl font-semibold disabled:opacity-60"
                                             onClick={() =>
                                                 aprovarUsuario(
                                                     usuario.usu_id
                                                 )
                                             }
+                                            disabled={processando}
                                         >
                                             <i className="bi bi-check-lg mr-2"></i>
                                             Aprovar
                                         </button>
 
                                         <button
-                                            className="flex-1 bg-red-600 hover:bg-red-700 transition py-3 rounded-xl font-semibold"
+                                            className="flex-1 bg-red-600 hover:bg-red-700 transition py-3 rounded-xl font-semibold disabled:opacity-60"
                                             onClick={() =>
                                                 rejeitarUsuario(
                                                     usuario.usu_id
                                                 )
                                             }
+                                            disabled={processando}
                                         >
                                             <i className="bi bi-x-lg mr-2"></i>
                                             Rejeitar
@@ -375,7 +390,12 @@ export default function AprovacaoUsuarios() {
                         Propostas de Curso
                     </h2>
 
-                    {cursos.length === 0 ? (
+                    {erroCursos ? (
+                        <div role="alert" className="bg-gray-900 rounded-2xl p-8 border border-gray-800">
+                            <p>Não foi possível carregar os cursos pendentes.</p>
+                            <button className="mt-4 text-blue-400 underline" onClick={() => void carregarDados()}>Tentar novamente</button>
+                        </div>
+                    ) : cursos.length === 0 ? (
 
                         <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 text-center">
 
@@ -545,7 +565,8 @@ export default function AprovacaoUsuarios() {
                                                             curso.cur_id
                                                         )
                                                     }
-                                                    className="flex-1 bg-green-600 hover:bg-green-700 transition py-3 rounded-xl font-semibold"
+                                                    disabled={processando}
+                                                    className="flex-1 bg-green-600 hover:bg-green-700 transition py-3 rounded-xl font-semibold disabled:opacity-60"
                                                 >
                                                     Aprovar
                                                 </button>
@@ -556,7 +577,8 @@ export default function AprovacaoUsuarios() {
                                                             curso.cur_id
                                                         )
                                                     }
-                                                    className="flex-1 bg-red-600 hover:bg-red-700 transition py-3 rounded-xl font-semibold"
+                                                    disabled={processando}
+                                                    className="flex-1 bg-red-600 hover:bg-red-700 transition py-3 rounded-xl font-semibold disabled:opacity-60"
                                                 >
                                                     Rejeitar
                                                 </button>
