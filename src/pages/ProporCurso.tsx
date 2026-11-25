@@ -1,6 +1,6 @@
-// src/pages/Login.tsx
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 import NavBar from "../components/NavBar";
 import { CreateCurso } from "../service/cursoService";
 
@@ -10,13 +10,14 @@ export default function CriarCurso() {
         cur_descricao: "",
         cur_publico: "",
         cur_n_modulos: "",
-        cur_conteudo_modulos: "",
         cur_carga_horaria_modulos: "",
         cur_forma_avaliacao: "",
     });
 
     const [file, setFile] = useState<File | null>(null);
     const [conteudoModulo, setConteudoModulo] = useState<File | null>(null);
+    const [enviando, setEnviando] = useState(false);
+    const [erro, setErro] = useState<string | null>(null);
 
     function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
         if (e.target.files && e.target.files[0]) {
@@ -58,10 +59,6 @@ export default function CriarCurso() {
         formData.append("cur_publico", form.cur_publico);
         formData.append("cur_n_modulos", form.cur_n_modulos);
         formData.append(
-            "cur_conteudo_modulos",
-            form.cur_conteudo_modulos
-        );
-        formData.append(
             "cur_forma_avaliacao",
             form.cur_forma_avaliacao
         );
@@ -70,10 +67,20 @@ export default function CriarCurso() {
         formData.append("file", file);
         formData.append("conteudoModulo", conteudoModulo);
 
-        await CreateCurso(formData);
-
-        alert("Curso criado com sucesso!");
-        navigate("/cursos");
+        setEnviando(true);
+        setErro(null);
+        try {
+            await CreateCurso(formData);
+            alert("Proposta de curso enviada para aprovação!");
+            navigate("/meus-cursos");
+        } catch (error) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setErro(typeof mensagem === "string" ? mensagem :
+                Array.isArray(mensagem) ? mensagem.join(" ") :
+                    "Não foi possível enviar a proposta. Tente novamente.");
+        } finally {
+            setEnviando(false);
+        }
     };
 
 
@@ -196,10 +203,12 @@ export default function CriarCurso() {
                         </div> */}
                         <button
                             type="submit"
-                            className="bg-blue-600 p-3 rounded-lg hover:bg-blue-700 mt-4"
+                            disabled={enviando}
+                            className="bg-blue-600 p-3 rounded-lg hover:bg-blue-700 mt-4 disabled:opacity-60"
                         >
-                            Propor Curso
+                            {enviando ? "Enviando proposta..." : "Propor Curso"}
                         </button>
+                        {erro && <p role="alert" className="text-red-300">{erro}</p>}
                     </form>
 
 
