@@ -30,17 +30,6 @@ export const GetCursosPorUsuario =
         return response.data;
     };
 
-export const GetMeusCursos =
-    async () => {
-
-        const response =
-            await api.get(
-                "/curso/meus-cursos"
-            );
-
-        return response.data;
-    };
-
 export const GetCursosPendentes =
     async () => {
 
