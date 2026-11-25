@@ -91,34 +91,36 @@ export default function ResultadoAvaliacao() {
 
     const [loading, setLoading] =
         useState(true);
+    const [iniciandoProva, setIniciandoProva] = useState(false);
+    const [carregandoTentativas, setCarregandoTentativas] = useState(true);
+    const [erroTentativas, setErroTentativas] = useState(false);
+    const [recarregarTentativas, setRecarregarTentativas] = useState(0);
+    const [erroResultado, setErroResultado] = useState(false);
+    const [recarregarResultado, setRecarregarResultado] = useState(0);
 
     useEffect(() => {
         const verificarQtdTentativas = async () => {
-            if (!resultado?.avaliacao?.id) {
-                setLoading(false);
-                return;
-            }
+            if (!resultado?.avaliacao?.id || resultado.aprovado) return;
 
             try {
-                setLoading(true);
+                setCarregandoTentativas(true);
+                setErroTentativas(false);
 
                 const qtd = await BuscarQtdTentativas(
                     resultado.avaliacao.id
                 );
+                if (!Number.isSafeInteger(qtd) || qtd < 0) throw new Error("Contagem inválida");
 
                 setQtdTentativas(qtd);
             } catch (error) {
-                console.error(
-                    "Erro ao buscar quantidade de tentativas:",
-                    error
-                );
+                setErroTentativas(true);
             } finally {
-                setLoading(false);
+                setCarregandoTentativas(false);
             }
         };
 
         verificarQtdTentativas();
-    }, [resultado]);
+    }, [resultado, recarregarTentativas]);
 
     const refazerAvaliacao = async () => {
 
@@ -126,7 +128,7 @@ export default function ResultadoAvaliacao() {
 
         try {
 
-            setLoading(true);
+            setIniciandoProva(true);
 
             const data = await IniciarProva(
                 resultado.avaliacao.id
@@ -145,7 +147,7 @@ export default function ResultadoAvaliacao() {
 
         } finally {
 
-            setLoading(false);
+            setIniciandoProva(false);
 
         }
     };
@@ -194,7 +196,18 @@ export default function ResultadoAvaliacao() {
 
     useEffect(() => {
 
-        if (!id) return;
+        setLoading(true);
+        setCarregandoTentativas(true);
+        setErroResultado(false);
+        setResultado(null);
+        const resultadoId = Number(id);
+        if (!Number.isSafeInteger(resultadoId) || resultadoId <= 0) {
+            setErroResultado(true);
+            setLoading(false);
+            return;
+        }
+
+        let ativo = true;
 
         const carregarResultado = async () => {
 
@@ -202,26 +215,30 @@ export default function ResultadoAvaliacao() {
 
                 const data =
                     await BuscarResultadoTentativa(
-                        Number(id)
+                        resultadoId
                     );
 
-                setResultado(data);
+                if (!data?.avaliacao?.titulo || !data?.modulo?.titulo ||
+                    typeof data.nota !== "number" || typeof data.acertos !== "number" ||
+                    typeof data.total !== "number" || !Array.isArray(data.respostas)) {
+                    throw new Error("Resultado incompleto");
+                }
+                if (ativo) setResultado(data);
 
-            } catch (error) {
-
-                console.error(error);
+            } catch {
+                if (ativo) setErroResultado(true);
 
             } finally {
-
-                setLoading(false);
+                if (ativo) setLoading(false);
 
             }
 
         };
 
         carregarResultado();
+        return () => { ativo = false; };
 
-    }, [id]);
+    }, [id, recarregarResultado]);
 
     const statusRevisao = resultado?.solicitacaoRevisao?.status ?? null;
 
@@ -253,8 +270,14 @@ export default function ResultadoAvaliacao() {
                 <div className="text-center">
 
                     <p className="text-xl">
-                        Resultado não encontrado.
+                        {erroResultado ? "Não foi possível carregar o resultado." : "Resultado não encontrado."}
                     </p>
+                    {erroResultado && (
+                        <button onClick={() => setRecarregarResultado(valor => valor + 1)}
+                            className="mt-5 mr-3 bg-green-700 px-5 py-3 rounded-xl">
+                            Tentar novamente
+                        </button>
+                    )}
 
                     <button
                         onClick={() => navigate(-2)}
@@ -425,6 +448,19 @@ export default function ResultadoAvaliacao() {
                 {!resultado.aprovado && (
                     <div className="mt-6">
 
+                        {carregandoTentativas ? (
+                            <p role="status" className="text-gray-300">Conferindo tentativas disponíveis...</p>
+                        ) : erroTentativas ? (
+                            <div role="alert" className="rounded-xl border border-yellow-700 bg-yellow-900/20 p-5">
+                                <p>Não foi possível conferir suas tentativas.</p>
+                                <button onClick={() => setRecarregarTentativas(valor => valor + 1)}
+                                    className="mt-3 rounded-lg bg-blue-700 px-4 py-2 font-semibold">
+                                    Tentar novamente
+                                </button>
+                            </div>
+                        ) : (
+                        <>
+
                         {/* ========================================= */}
                         {/* REVISÃO APROVADA                         */}
                         {/* ========================================= */}
@@ -453,10 +489,10 @@ export default function ResultadoAvaliacao() {
 
                                 <button
                                     onClick={refazerAvaliacao}
-                                    disabled={loading}
+                                    disabled={iniciandoProva}
                                     className="mt-4 bg-green-600 hover:bg-green-700 disabled:opacity-50 px-5 py-3 rounded-xl font-semibold transition"
                                 >
-                                    {loading ? "Iniciando..." : "Refazer prova"}
+                                    {iniciandoProva ? "Iniciando..." : "Refazer prova"}
                                 </button>
 
                             </div>
@@ -510,10 +546,10 @@ export default function ResultadoAvaliacao() {
 
                                 <button
                                     onClick={refazerAvaliacao}
-                                    disabled={loading}
+                                    disabled={iniciandoProva}
                                     className="mt-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-5 py-3 rounded-xl font-semibold transition"
                                 >
-                                    {loading ? "Iniciando..." : "Refazer prova"}
+                                    {iniciandoProva ? "Iniciando..." : "Refazer prova"}
                                 </button>
 
                             </div>
@@ -615,6 +651,8 @@ export default function ResultadoAvaliacao() {
 
                             )}
 
+                        </>
+                        )}
                     </div>
                 )}
 
