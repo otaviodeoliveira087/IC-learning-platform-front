@@ -51,6 +51,8 @@ export default function DetalheCurso() {
     const id = searchParam.get("id");
     const [materialConcluido, setMaterialConcluido] =
         useState(false);
+    const [concluindoMaterial, setConcluindoMaterial] = useState(false);
+    const [erroMaterial, setErroMaterial] = useState<string | null>(null);
     const userStorage = localStorage.getItem("user")
         ? JSON.parse(localStorage.getItem("user")!)
         : null;
@@ -73,7 +75,8 @@ export default function DetalheCurso() {
             navigate(`/avaliacao/${prova.tentativaId}`);
 
         } catch (err) {
-            console.error(err);
+            const mensagem = axios.isAxiosError(err) ? err.response?.data?.message : null;
+            alert(typeof mensagem === "string" ? mensagem : "Não foi possível iniciar a prova. Tente novamente.");
         }
 
     };
@@ -144,9 +147,14 @@ export default function DetalheCurso() {
     };
 
     async function concluirMaterial(matId: number, macId: number) {
+        setConcluindoMaterial(true);
+        setErroMaterial(null);
         try {
 
             const data = await ConcluirMaterial(matId, macId);
+            if (typeof data?.progresso !== "number" || !Number.isFinite(data.progresso)) {
+                throw new Error("Resposta incompleta ao concluir material");
+            }
 
             setMatricula((prev) => {
                 if (!prev) return prev;
@@ -156,9 +164,14 @@ export default function DetalheCurso() {
                     progresso: data.progresso,
                 };
             });
+            setMaterialConcluido(true);
 
         } catch (error) {
-            console.error(error);
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setErroMaterial(typeof mensagem === "string" ? mensagem :
+                "Não foi possível registrar a conclusão. Tente novamente.");
+        } finally {
+            setConcluindoMaterial(false);
         }
     }
 
@@ -182,30 +195,7 @@ export default function DetalheCurso() {
         if (percentual < 95) return;
 
         setMaterialConcluido(true);
-
-
-
-        try {
-
-            const data = await ConcluirMaterial(
-                materialSelecionado.mat_id,
-                matricula.mac_id
-            );
-
-            setMatricula(prev =>
-                prev
-                    ? {
-                        ...prev,
-                        progresso: data.progresso,
-                    }
-                    : prev
-            );
-
-        } catch (err) {
-
-            console.error(err);
-
-        }
+        await concluirMaterial(materialSelecionado.mat_id, matricula.mac_id);
     };
 
     const handleComecarCurso = async () => {
@@ -237,6 +227,28 @@ export default function DetalheCurso() {
         });
     }
 
+    const renderConclusaoMaterial = (manual: boolean) => {
+        if (!matricula || !materialSelecionado ||
+            (!manual && !materialConcluido && !erroMaterial)) return null;
+
+        const matId = materialSelecionado.mat_id;
+        const macId = matricula.mac_id;
+        return (
+            <div className="mt-4">
+                {erroMaterial && <p role="alert" className="mb-2 text-red-300">{erroMaterial}</p>}
+                <button
+                    className="bg-green-600 px-4 py-2 rounded disabled:opacity-60"
+                    disabled={concluindoMaterial || (materialConcluido && !erroMaterial)}
+                    onClick={() => void concluirMaterial(matId, macId)}
+                >
+                    {concluindoMaterial ? "Registrando conclusão..." :
+                        erroMaterial ? "Tentar registrar conclusão" :
+                            materialConcluido ? "Conclusão registrada" : "Marcar como concluído"}
+                </button>
+            </div>
+        );
+    };
+
     const renderMaterial = () => {
 
         if (!matricula?.matriculado) {
@@ -264,28 +276,34 @@ export default function DetalheCurso() {
         // vídeo
         if (tipo === "vídeo" || tipo === "video") {
             return (
-                <video
-                    key={materialSelecionado.mat_id}
-                    controls
-                    className="w-full h-[400px] rounded-2xl bg-black"
-                    onTimeUpdate={handleVideoProgress}
-                >
-                    <source
-                        src={materialSelecionado.mat_url}
-                        type="video/mp4"
-                    />
-                </video>
+                <>
+                    <video
+                        key={materialSelecionado.mat_id}
+                        controls
+                        className="w-full h-[400px] rounded-2xl bg-black"
+                        onTimeUpdate={handleVideoProgress}
+                    >
+                        <source
+                            src={materialSelecionado.mat_url}
+                            type="video/mp4"
+                        />
+                    </video>
+                    {renderConclusaoMaterial(false)}
+                </>
             );
         }
 
         // imagem
         if (tipo === "imagem") {
             return (
-                <img
-                    src={materialSelecionado.mat_url}
-                    alt={materialSelecionado.mat_titulo}
-                    className="w-full h-[400px] object-contain rounded-2xl bg-gray-900"
-                />
+                <>
+                    <img
+                        src={materialSelecionado.mat_url}
+                        alt={materialSelecionado.mat_titulo}
+                        className="w-full h-[400px] object-contain rounded-2xl bg-gray-900"
+                    />
+                    {renderConclusaoMaterial(true)}
+                </>
             );
         }
 
@@ -298,17 +316,7 @@ export default function DetalheCurso() {
                         className="w-full h-[600px] rounded-2xl border border-gray-800"
                     />
 
-                    <button
-                        onClick={() =>
-                            concluirMaterial(
-                                materialSelecionado.mat_id,
-                                matricula!.mac_id
-                            )
-                        }
-                        className="mt-4 bg-green-600 px-4 py-2 rounded"
-                    >
-                        Leitura concluída
-                    </button>
+                    {renderConclusaoMaterial(true)}
                 </>
             );
         }
@@ -328,6 +336,7 @@ export default function DetalheCurso() {
                 >
                     Abrir Material
                 </a>
+                {renderConclusaoMaterial(true)}
             </div>
         );
     };
@@ -421,9 +430,11 @@ export default function DetalheCurso() {
                                                         modulo.materais.map((conteudo) => (
                                                             <button
                                                                 key={conteudo.mat_id}
+                                                                disabled={concluindoMaterial}
                                                                 onClick={() => {
                                                                     setMaterialSelecionado(conteudo);
                                                                     setMaterialConcluido(false);
+                                                                    setErroMaterial(null);
                                                                     scrollToTop();
                                                                 }}
                                                                 className={`w-full flex items-center justify-between bg-gray-800 p-4 rounded-xl hover:text-blue-400 hover:bg-gray-700 hover:cursor-pointer transition ${materialSelecionado?.mat_id === conteudo.mat_id ? "bg-blue-900 text-blue-400" : ""}`}
