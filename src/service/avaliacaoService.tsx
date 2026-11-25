@@ -23,23 +23,21 @@ export async function IniciarProva(avaId: number) {
     return data;
 }
 
-export async function EnviarRespostas(
-    tentativaId: number,
-    respostas: any[]
-) {
-
-    const { data } = await api.post(
-
-        `/avaliacao/tentativa/${tentativaId}/finalizar`,
-
-        {
-            respostas
-        }
-
-    );
-
+export async function AbrirTentativa(tentativaId: number) {
+    const { data } = await api.post(`/avaliacao/tentativa/${tentativaId}/abrir`);
     return data;
+}
 
+export async function ResponderQuestao(tentativaId: number, que_id: number, alt_id: number) {
+    const { data } = await api.post(`/avaliacao/tentativa/${tentativaId}/responder`, {
+        que_id, alt_id,
+    });
+    return data;
+}
+
+export async function FinalizarTentativa(tentativaId: number) {
+    const { data } = await api.post(`/avaliacao/tentativa/${tentativaId}/finalizar`);
+    return data;
 }
 export async function BuscarTentativa(tentativaId: number) {
     const { data } = await api.get(

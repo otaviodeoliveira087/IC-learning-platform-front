@@ -1,503 +1,222 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import NavBar from "../components/NavBar";
-
 import {
+    AbrirTentativa,
     BuscarTentativa,
-    EnviarRespostas
+    FinalizarTentativa,
+    ResponderQuestao,
 } from "../service/avaliacaoService";
-
-interface Alternativa {
-    alt_id: number;
-    alt_texto: string;
-}
 
 interface Questao {
     que_id: number;
     que_texto: string;
-    alternativa: Alternativa[];
+    alternativa: { alt_id: number; alt_texto: string }[];
 }
 
-interface Avaliacao {
-    ava_id: number;
-    ava_titulo: string;
-    ava_tipo: string;
-    ava_tempo_limite: number;
-
-    questoes: Questao[];
-}
-
-interface Tentativa {
-
+interface EstadoTentativa {
     tentativaId: number;
-
     titulo: string;
-
-    tempo: number;
-
     modulo_titulo: string;
-
-    questoes: Questao[];
-
+    curso: number;
+    tempo: number;
+    total: number;
+    indiceAtual: number;
+    prazo: string | null;
+    agora: string;
+    questao: Questao | null;
+    iniciada: boolean;
+    prontaParaFinalizar: boolean;
+    concluida: boolean;
+    respostaAceita?: boolean;
 }
 
 export default function Avaliacao() {
-
-    const [prova, setProva] = useState<Tentativa | null>(null);
-    const [erroCarregamento, setErroCarregamento] = useState(false);
-    const [recarregar, setRecarregar] = useState(0);
-
-    const navigate = useNavigate();
-
-    const [indiceAtual, setIndiceAtual] = useState(0);
-    const [tempoRestante, setTempoRestante] = useState(0);
-    const [questoesExpiradas, setQuestoesExpiradas] = useState<number[]>([]);
-
-    const [modalAberto, setModalAberto] = useState(true);
-    const [avaliacaoIniciada, setAvaliacaoIniciada] = useState(false);
-
-    const [resultadoModal, setResultadoModal] = useState<{
-        aberto: boolean;
-        acertos: number;
-        total: number;
-        percentual: number;
-        aprovado: boolean;
-    } | null>(null);
-
-    const [respostas, setRespostas] =
-        useState<Record<number, number>>({});
-
-    function responder(
-        questao: number,
-        alternativa: number
-    ) {
-
-        setRespostas(prev => ({
-            ...prev,
-            [questao]: alternativa
-        }));
-
-    }
-
-    useEffect(() => {
-        if (!prova || !avaliacaoIniciada) return;
-
-        setTempoRestante(prova.tempo * 60);
-    }, [indiceAtual, prova, avaliacaoIniciada]);
-
-    useEffect(() => {
-
-        if (!avaliacaoIniciada) return;
-
-        if (tempoRestante <= 0 || !prova) return;
-
-        const timer = setInterval(() => {
-            setTempoRestante(t => t - 1);
-        }, 1000);
-
-        return () => clearInterval(timer);
-
-    }, [tempoRestante, prova, avaliacaoIniciada]);
-
-    function iniciarAvaliacao() {
-
-        setModalAberto(false);
-
-        setAvaliacaoIniciada(true);
-
-    }
-
-    useEffect(() => {
-
-        if (!prova || !avaliacaoIniciada) return;
-
-        if (tempoRestante > 0) return;
-
-        const questao = prova.questoes[indiceAtual];
-
-        setQuestoesExpiradas(prev => [...prev, questao.que_id]);
-
-        if (indiceAtual < prova.questoes.length - 1) {
-
-            setIndiceAtual(i => i + 1);
-
-        } else {
-
-            finalizar();
-
-        }
-
-    }, [tempoRestante]);
-
-    function proximaQuestao() {
-
-        if (!prova) return;
-
-        const questao = prova.questoes[indiceAtual];
-
-        if (
-            respostas[questao.que_id] === undefined &&
-            !questoesExpiradas.includes(questao.que_id)
-        ) {
-            alert("Selecione uma alternativa.");
-            return;
-        }
-
-        if (indiceAtual < prova.questoes.length - 1) {
-
-            setIndiceAtual(i => i + 1);
-
-        } else {
-
-            finalizar();
-
-        }
-
-    }
-    async function finalizar() {
-
-        if (!prova) return;
-
-        // if (
-        //     Object.keys(respostas).length !==
-        //     prova.questoes.length
-        // ) {
-
-        //     alert("Responda todas as questões.");
-
-        //     return;
-
-        // }
-
-        try {
-
-            const lista =
-                Object.entries(respostas).map(
-                    ([que_id, alt_id]) => ({
-
-                        que_id: Number(que_id),
-
-                        alt_id: Number(alt_id)
-
-                    })
-                );
-
-            const resultado = await EnviarRespostas(
-
-                prova.tentativaId,
-
-                lista
-
-            );
-
-            const percentual = Math.round(
-                (resultado.acertos / resultado.total) * 100
-            );
-
-            // Exemplo: aprovado com 70% ou mais
-            const aprovado = percentual >= 75;
-
-            setResultadoModal({
-                aberto: true,
-                acertos: resultado.acertos,
-                total: resultado.total,
-                percentual,
-                aprovado,
-            });
-
-        } catch {
-
-            alert("Erro ao enviar avaliação");
-
-        }
-
-    }
-
-    function fecharResultado() {setResultadoModal(null);navigate(-2);}
-
     const { tentativaId } = useParams();
+    const id = Number(tentativaId);
+    const navigate = useNavigate();
+    const [estado, setEstado] = useState<EstadoTentativa | null>(null);
+    const [escolha, setEscolha] = useState<number | null>(null);
+    const [segundos, setSegundos] = useState(0);
+    const [ocupado, setOcupado] = useState(false);
+    const [erro, setErro] = useState<string | null>(null);
+    const [aviso, setAviso] = useState<string | null>(null);
+    const finalizando = useRef(false);
 
-    useEffect(() => {
+    const concluir = useCallback(async (atual: EstadoTentativa) => {
+        if (finalizando.current) return;
+        finalizando.current = true;
+        setEstado(atual);
+        setOcupado(true);
+        try {
+            await FinalizarTentativa(id);
+            navigate(`/resultado/${id}`, { replace: true });
+        } catch {
+            setErro("Não foi possível finalizar a prova. Tente novamente.");
+            finalizando.current = false;
+        } finally {
+            setOcupado(false);
+        }
+    }, [id, navigate]);
 
-        const id = Number(tentativaId);
-        if (!Number.isSafeInteger(id) || id <= 0) {
-            setErroCarregamento(true);
+    const aplicarEstado = useCallback(async (novo: EstadoTentativa) => {
+        if (novo.concluida) {
+            navigate(`/resultado/${id}`, { replace: true });
             return;
         }
+        setEstado(novo);
+        setEscolha(null);
+        setErro(null);
+        setAviso(null);
+        if (novo.prontaParaFinalizar) await concluir(novo);
+    }, [concluir, id, navigate]);
 
-        let ativo = true;
-        setErroCarregamento(false);
-        setProva(null);
+    const sincronizar = useCallback(async () => {
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            setErro("Endereço de prova inválido.");
+            return;
+        }
+        setOcupado(true);
+        try {
+            const novo: EstadoTentativa = await BuscarTentativa(id);
+            await aplicarEstado(novo);
+        } catch {
+            setErro("Não foi possível carregar a prova. Confira sua conexão e tente novamente.");
+        } finally {
+            setOcupado(false);
+        }
+    }, [aplicarEstado, id]);
 
-        BuscarTentativa(id)
-            .then(data => {
-                if (!ativo) return;
-                if (!Array.isArray(data?.questoes) || data.questoes.length === 0) {
-                    setErroCarregamento(true);
-                    return;
-                }
-                setProva(data);
-            })
-            .catch(() => {
-                if (ativo) setErroCarregamento(true);
-            });
+    useEffect(() => {
+        void sincronizar();
+    }, [sincronizar]);
 
-        return () => { ativo = false; };
+    useEffect(() => {
+        if (!estado?.questao || !estado.prazo) {
+            setSegundos(0);
+            return;
+        }
+        // A diferença entre os horários vem do servidor; o relógio do aparelho
+        // serve apenas para desenhar o contador, nunca para validar respostas.
+        const restante = Math.max(0, Date.parse(estado.prazo) - Date.parse(estado.agora));
+        const fim = performance.now() + restante;
+        const atualizar = () => setSegundos(Math.max(0, Math.ceil((fim - performance.now()) / 1000)));
+        atualizar();
+        const intervalo = window.setInterval(atualizar, 500);
+        const expiracao = window.setTimeout(() => void sincronizar(), restante + 100);
+        return () => {
+            window.clearInterval(intervalo);
+            window.clearTimeout(expiracao);
+        };
+    }, [estado?.prazo, estado?.agora, estado?.questao?.que_id, sincronizar]);
 
-    }, [tentativaId, recarregar]);
+    async function abrir() {
+        if (ocupado) return;
+        setOcupado(true);
+        try {
+            await aplicarEstado(await AbrirTentativa(id));
+        } catch {
+            setErro("Não foi possível iniciar a prova. Tente novamente.");
+        } finally {
+            setOcupado(false);
+        }
+    }
 
-    if (erroCarregamento)
-        return (
-            <div className="min-h-screen bg-gray-950 text-white">
-                <NavBar />
-                <div className="mx-auto max-w-md px-6 py-20 text-center">
-                    <h1 className="text-2xl font-bold">Não foi possível carregar esta tentativa.</h1>
-                    <p className="mt-3 text-gray-300">Confira sua conexão e tente novamente.</p>
-                    <div className="mt-6 flex justify-center gap-4">
-                        <button onClick={() => setRecarregar(valor => valor + 1)} className="rounded-lg bg-green-600 px-5 py-3 font-semibold">
-                            Tentar novamente
-                        </button>
-                        <button onClick={() => navigate("/")} className="rounded-lg border border-gray-500 px-5 py-3">
-                            Voltar ao início
-                        </button>
-                    </div>
-                </div>
-            </div>
-        );
-
-    if (!prova)
-        return (
-            <div className="min-h-screen bg-gray-950 text-white flex justify-center items-center">
-                Carregando...
-            </div>
-        );
-
-    const questao = prova.questoes[indiceAtual];
+    async function responder() {
+        if (!estado?.questao || escolha === null || ocupado) return;
+        setOcupado(true);
+        try {
+            const novo: EstadoTentativa = await ResponderQuestao(id, estado.questao.que_id, escolha);
+            await aplicarEstado(novo);
+            if (novo.respostaAceita === false && !novo.prontaParaFinalizar)
+                setAviso("O prazo dessa questão terminou. Sua resposta não foi registrada.");
+        } catch {
+            setErro("Não foi possível enviar a resposta. Confira sua conexão e tente novamente.");
+        } finally {
+            setOcupado(false);
+        }
+    }
 
     return (
-
         <div className="min-h-screen bg-gray-950 text-white">
-
             <NavBar />
-
-            {resultadoModal?.aberto && (
-
-                <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-
-                    <div className="bg-gray-900 rounded-2xl p-8 w-full max-w-md">
-
-                        <h2 className="text-3xl font-bold text-center">
-
-                            {resultadoModal.aprovado
-                                ? "🎉 Parabéns!"
-                                : "Avaliação Finalizada"}
-
-                        </h2>
-
-                        <div className="mt-8 space-y-4">
-
-                            <div className="flex justify-between">
-
-                                <span>Acertos</span>
-
-                                <strong>
-                                    {resultadoModal.acertos} / {resultadoModal.total}
-                                </strong>
-
-                            </div>
-
-                            <div className="flex justify-between">
-
-                                <span>Percentual</span>
-
-                                <strong>
-                                    {resultadoModal.percentual}%
-                                </strong>
-
-                            </div>
-
-                            <div className="flex justify-between">
-
-                                <span>Situação</span>
-
-                                <strong
-                                    className={
-                                        resultadoModal.aprovado
-                                            ? "text-green-400"
-                                            : "text-red-400"
-                                    }
-                                >
-
-                                    {resultadoModal.aprovado
-                                        ? "Aprovado"
-                                        : "Reprovado"}
-
-                                </strong>
-
-                            </div>
-
-                        </div>
-
-                        <button
-                            onClick={fecharResultado}
-                            className="mt-8 w-full bg-green-600 hover:bg-green-700 py-3 rounded-xl font-semibold"
-                        >
-
-                            Voltar
-
+            <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+                {erro && (
+                    <div role="alert" className="mb-6 rounded-xl border border-red-500/50 bg-red-950/40 p-4">
+                        <p>{erro}</p>
+                        <button type="button" onClick={() => void sincronizar()}
+                            className="mt-3 rounded-lg border border-red-300 px-4 py-2 font-semibold focus-visible:outline focus-visible:outline-2">
+                            Tentar novamente
                         </button>
-
                     </div>
+                )}
+                {!estado && !erro && <p role="status">Carregando avaliação...</p>}
+                {estado && (
+                    <div className="rounded-2xl border border-gray-700 bg-gray-900 p-6 shadow-xl sm:p-8">
+                        <p className="text-sm font-semibold uppercase tracking-widest text-green-400">Avaliação</p>
+                        <h1 className="mt-2 text-3xl font-bold">{estado.titulo}</h1>
+                        <p className="mt-2 text-gray-300">Módulo: {estado.modulo_titulo}</p>
 
-                </div>
+                        {!estado.iniciada && (
+                            <section className="mt-8 border-t border-gray-700 pt-6" aria-label="Instruções">
+                                <h2 className="text-xl font-semibold">Antes de começar</h2>
+                                <ul className="mt-4 list-disc space-y-2 pl-5 text-gray-300">
+                                    <li>{estado.total} questões, com {estado.tempo} minuto(s) para cada uma.</li>
+                                    <li>O prazo começa ao clicar em iniciar e continua se você fechar ou recarregar a página.</li>
+                                    <li>Após enviar uma resposta ou esgotar o tempo, não é possível voltar à questão anterior.</li>
+                                    <li>Questões sem resposta dentro do prazo ficam em branco.</li>
+                                    <li>Você precisa acertar pelo menos 75% para ser aprovado.</li>
+                                </ul>
+                                <button type="button" onClick={() => void abrir()} disabled={ocupado}
+                                    className="mt-8 rounded-xl bg-green-600 px-6 py-3 font-semibold hover:bg-green-700 focus-visible:outline focus-visible:outline-2 disabled:opacity-50">
+                                    {ocupado ? "Iniciando..." : "Iniciar avaliação"}
+                                </button>
+                            </section>
+                        )}
 
-            )}
-            {modalAberto && (
-
-                <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50">
-
-                    <div className="bg-gray-900 rounded-2xl p-8 w-full max-w-lg">
-
-                        <h2 className="text-2xl font-bold mb-5">
-                            Instruções da Avaliação
-                        </h2>
-
-                        <ul className="space-y-3 text-gray-300 list-disc pl-5">
-
-                            <li>
-                                A prova possui <strong>{prova.questoes.length}</strong> questões.
-                            </li>
-
-                            <li>
-                                Cada questão possui <strong>{prova.tempo} minuto(s)</strong>.
-                            </li>
-
-                            <li>
-                                Mínimo de <strong>75% de acerto</strong> para ser aprovado.
-                            </li>
-
-                            <li>
-                                Quando o tempo acabar, a próxima questão será aberta automaticamente.
-                            </li>
-
-                            <li>
-                                Não será possível voltar para questões anteriores.
-                            </li>
-
-                            <li>
-                                Caso uma questão não seja respondida dentro do tempo, ela será considerada em branco.
-                            </li>
-
-                            <li>
-                                Se você fechar a prova antes de finalizar, poderá abrir a mesma tentativa novamente.
-                            </li>
-
-                        </ul>
-
-                        <button
-                            onClick={iniciarAvaliacao}
-                            className="mt-8 w-full bg-green-600 hover:bg-green-700 py-3 rounded-xl font-semibold"
-                        >
-                            Iniciar Avaliação
-                        </button>
-
-                    </div>
-
-                </div>
-
-            )}
-            <div className="max-w-5xl mx-auto py-10 px-6">
-
-                <div className="bg-gray-900 rounded-2xl p-8">
-
-                    <h1 className="text-3xl font-bold">
-                        {prova.titulo}
-                    </h1>
-
-                    <p className="text-gray-400">
-
-                        Módulo: {prova.modulo_titulo}
-
-                    </p>
-
-                    <p className="text-gray-400 mt-2">
-                        Questão {indiceAtual + 1} de {prova.questoes.length}
-                    </p>
-
-                    <p className="text-red-400 text-2xl font-bold mt-2">
-                        {Math.floor(tempoRestante / 60)
-                            .toString()
-                            .padStart(2, "0")}
-                        :
-                        {(tempoRestante % 60)
-                            .toString()
-                            .padStart(2, "0")}
-                    </p>
-
-                    <div className="mt-8 space-y-8">
-
-                        <div className="mt-8">
-
-                            <div className="bg-gray-800 rounded-xl p-6">
-
-                                <h2 className="font-semibold text-lg">
-                                    {indiceAtual + 1}. {questao.que_texto}
-                                </h2>
-
-                                <div className="mt-5 space-y-3">
-
-                                    {questao.alternativa.map(alternativa => (
-
-                                        <label
-                                            key={alternativa.alt_id}
-                                            className="flex gap-3 cursor-pointer"
-                                        >
-
-                                            <input
-                                                type="radio"
-                                                name={String(questao.que_id)}
-                                                checked={
-                                                    respostas[questao.que_id] === alternativa.alt_id
-                                                }
-                                                onChange={() =>
-                                                    responder(
-                                                        questao.que_id,
-                                                        alternativa.alt_id
-                                                    )
-                                                }
-                                            />
-
-                                            <span>
-                                                {alternativa.alt_texto}
-                                            </span>
-
-                                        </label>
-
-                                    ))}
-
+                        {estado.questao && (
+                            <section className="mt-8 border-t border-gray-700 pt-6">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
+                                    <p className="text-gray-300">Questão {estado.indiceAtual + 1} de {estado.total}</p>
+                                    <p role="timer" className="rounded-lg bg-gray-800 px-4 py-2 font-mono text-xl font-bold text-green-300">
+                                        {String(Math.floor(segundos / 60)).padStart(2, "0")}:
+                                        {String(segundos % 60).padStart(2, "0")}
+                                    </p>
                                 </div>
-
-                            </div>
-
-                        </div>
-
+                                <h2 className="mt-6 text-xl font-semibold">{estado.questao.que_texto}</h2>
+                                <fieldset className="mt-5 space-y-3" disabled={ocupado || segundos === 0}>
+                                    <legend className="sr-only">Escolha uma alternativa</legend>
+                                    {estado.questao.alternativa.map(alternativa => (
+                                        <label key={alternativa.alt_id}
+                                            className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-700 bg-gray-800 p-4 focus-within:border-green-400">
+                                            <input type="radio" name="resposta" value={alternativa.alt_id}
+                                                checked={escolha === alternativa.alt_id}
+                                                onChange={() => setEscolha(alternativa.alt_id)}
+                                                className="mt-1 accent-green-500" />
+                                            <span>{alternativa.alt_texto}</span>
+                                        </label>
+                                    ))}
+                                </fieldset>
+                                <button type="button" onClick={() => void responder()}
+                                    disabled={escolha === null || ocupado || segundos === 0}
+                                    className="mt-6 rounded-xl bg-green-600 px-6 py-3 font-semibold hover:bg-green-700 focus-visible:outline focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-50">
+                                    {ocupado ? "Enviando..." : "Enviar resposta"}
+                                </button>
+                            </section>
+                        )}
+                        {estado.prontaParaFinalizar && (
+                            <p role="status" className="mt-8 border-t border-gray-700 pt-6">
+                                {ocupado ? "Finalizando avaliação..." : "A prova terminou. Use Tentar novamente se o resultado não abrir."}
+                            </p>
+                        )}
+                        {aviso && <p role="status" className="mt-5 text-amber-300">{aviso}</p>}
                     </div>
-
-                    <button
-                        onClick={proximaQuestao}
-                        className="mt-10 w-full bg-green-600 hover:bg-green-700 py-4 rounded-xl font-semibold"
-                    >
-                        {indiceAtual === prova.questoes.length - 1
-                            ? "Finalizar Avaliação"
-                            : "Próxima Questão"}
-                    </button>
-
-                </div>
-
-            </div>
-
+                )}
+                <button type="button" onClick={() => navigate("/cursos")}
+                    className="mt-6 text-gray-300 underline underline-offset-4 hover:text-white focus-visible:outline focus-visible:outline-2">
+                    Voltar aos cursos
+                </button>
+            </main>
         </div>
-
     );
-
 }
