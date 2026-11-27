@@ -66,7 +66,11 @@ export default function Avaliacao() {
         }
         const diferenca = novo.questao
             ? Date.parse(novo.prazo ?? "") - Date.parse(novo.agora) : 0;
-        if (!Number.isFinite(diferenca)) throw new Error("Prazo da questão inválido");
+        if (!Number.isFinite(diferenca)) {
+            setEstado(null);
+            setSegundos(0);
+            throw new Error("Prazo da questão inválido");
+        }
         setEstado(novo);
         setSegundos(Math.ceil(Math.max(0, diferenca) / 1000));
         setEscolha(null);
@@ -95,12 +99,13 @@ export default function Avaliacao() {
         void sincronizar();
     }, [sincronizar]);
 
-    const questaoId = estado?.questao?.que_id;
+    const estadoAtual = estado?.tentativaId === id ? estado : null;
+    const questaoId = estadoAtual?.questao?.que_id;
     useEffect(() => {
-        if (!questaoId || !estado?.prazo) return;
+        if (!questaoId || !estadoAtual?.prazo) return;
         // A diferença entre os horários vem do servidor; o relógio do aparelho
         // serve apenas para desenhar o contador, nunca para validar respostas.
-        const restante = Math.max(0, Date.parse(estado.prazo) - Date.parse(estado.agora));
+        const restante = Math.max(0, Date.parse(estadoAtual.prazo) - Date.parse(estadoAtual.agora));
         const fim = performance.now() + restante;
         const atualizar = () => setSegundos(Math.max(0, Math.ceil((fim - performance.now()) / 1000)));
         const intervalo = window.setInterval(atualizar, 500);
@@ -109,7 +114,7 @@ export default function Avaliacao() {
             window.clearInterval(intervalo);
             window.clearTimeout(expiracao);
         };
-    }, [estado?.prazo, estado?.agora, questaoId, sincronizar]);
+    }, [estadoAtual?.prazo, estadoAtual?.agora, questaoId, sincronizar]);
 
     async function abrir() {
         if (ocupado) return;
@@ -124,10 +129,10 @@ export default function Avaliacao() {
     }
 
     async function responder() {
-        if (!estado?.questao || escolha === null || ocupado) return;
+        if (!estadoAtual?.questao || escolha === null || ocupado) return;
         setOcupado(true);
         try {
-            const novo: EstadoTentativa = await ResponderQuestao(id, estado.questao.que_id, escolha);
+            const novo: EstadoTentativa = await ResponderQuestao(id, estadoAtual.questao.que_id, escolha);
             await aplicarEstado(novo);
             if (novo.respostaAceita === false && !novo.prontaParaFinalizar)
                 setAviso("O prazo dessa questão terminou. Sua resposta não foi registrada.");
@@ -151,18 +156,18 @@ export default function Avaliacao() {
                         </button>
                     </div>
                 )}
-                {!estado && !erro && <p role="status">Carregando avaliação...</p>}
-                {estado && (
+                {!estadoAtual && !erro && <p role="status">Carregando avaliação...</p>}
+                {estadoAtual && (
                     <div className="rounded-2xl border border-gray-700 bg-gray-900 p-6 shadow-xl sm:p-8">
                         <p className="text-sm font-semibold uppercase tracking-widest text-green-400">Avaliação</p>
-                        <h1 className="mt-2 text-3xl font-bold">{estado.titulo}</h1>
-                        <p className="mt-2 text-gray-300">Módulo: {estado.modulo_titulo}</p>
+                        <h1 className="mt-2 text-3xl font-bold">{estadoAtual.titulo}</h1>
+                        <p className="mt-2 text-gray-300">Módulo: {estadoAtual.modulo_titulo}</p>
 
-                        {!estado.iniciada && (
+                        {!estadoAtual.iniciada && (
                             <section className="mt-8 border-t border-gray-700 pt-6" aria-label="Instruções">
                                 <h2 className="text-xl font-semibold">Antes de começar</h2>
                                 <ul className="mt-4 list-disc space-y-2 pl-5 text-gray-300">
-                                    <li>{estado.total} questões, com {estado.tempo} minuto(s) para cada uma.</li>
+                                    <li>{estadoAtual.total} questões, com {estadoAtual.tempo} minuto(s) para cada uma.</li>
                                     <li>O prazo começa ao clicar em iniciar e continua se você fechar ou recarregar a página.</li>
                                     <li>Após enviar uma resposta ou esgotar o tempo, não é possível voltar à questão anterior.</li>
                                     <li>Questões sem resposta dentro do prazo ficam em branco.</li>
@@ -175,19 +180,19 @@ export default function Avaliacao() {
                             </section>
                         )}
 
-                        {estado.questao && (
+                        {estadoAtual.questao && (
                             <section className="mt-8 border-t border-gray-700 pt-6">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <p className="text-gray-300">Questão {estado.indiceAtual + 1} de {estado.total}</p>
+                                    <p className="text-gray-300">Questão {estadoAtual.indiceAtual + 1} de {estadoAtual.total}</p>
                                     <p role="timer" className="rounded-lg bg-gray-800 px-4 py-2 font-mono text-xl font-bold text-green-300">
                                         {String(Math.floor(segundos / 60)).padStart(2, "0")}:
                                         {String(segundos % 60).padStart(2, "0")}
                                     </p>
                                 </div>
-                                <h2 className="mt-6 text-xl font-semibold">{estado.questao.que_texto}</h2>
+                                <h2 className="mt-6 text-xl font-semibold">{estadoAtual.questao.que_texto}</h2>
                                 <fieldset className="mt-5 space-y-3" disabled={ocupado || segundos === 0}>
                                     <legend className="sr-only">Escolha uma alternativa</legend>
-                                    {estado.questao.alternativa.map(alternativa => (
+                                    {estadoAtual.questao.alternativa.map(alternativa => (
                                         <label key={alternativa.alt_id}
                                             className="flex cursor-pointer items-start gap-3 rounded-xl border border-gray-700 bg-gray-800 p-4 focus-within:border-green-400">
                                             <input type="radio" name="resposta" value={alternativa.alt_id}
@@ -205,7 +210,7 @@ export default function Avaliacao() {
                                 </button>
                             </section>
                         )}
-                        {estado.prontaParaFinalizar && (
+                        {estadoAtual.prontaParaFinalizar && (
                             <p role="status" className="mt-8 border-t border-gray-700 pt-6">
                                 {ocupado ? "Finalizando avaliação..." : "A prova terminou. Use Tentar novamente se o resultado não abrir."}
                             </p>
