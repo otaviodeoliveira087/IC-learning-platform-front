@@ -106,8 +106,13 @@ export default function AprovacaoUsuarios() {
 
             setUsuarios(prev => prev.filter(usuario => usuario.usu_id !== id));
 
-        } catch {
-            setErroAcao("Não foi possível aprovar o usuário. Tente novamente.");
+        } catch (error) {
+            if (axios.isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0)) {
+                setUsuarios(prev => prev.filter(usuario => usuario.usu_id !== id));
+                setErroAcao("Este cadastro não está mais pendente.");
+            } else {
+                setErroAcao("Não foi possível aprovar o usuário. Tente novamente.");
+            }
         } finally {
             setProcessando(false);
         }
@@ -121,8 +126,13 @@ export default function AprovacaoUsuarios() {
             await usuarioService.rejeitarUsuario(id);
 
             setUsuarios(prev => prev.filter(usuario => usuario.usu_id !== id));
-        } catch {
-            setErroAcao("Não foi possível rejeitar o usuário. Tente novamente.");
+        } catch (error) {
+            if (axios.isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0)) {
+                setUsuarios(prev => prev.filter(usuario => usuario.usu_id !== id));
+                setErroAcao("Este cadastro não está mais pendente.");
+            } else {
+                setErroAcao("Não foi possível rejeitar o usuário. Tente novamente.");
+            }
         } finally {
             setProcessando(false);
         }
