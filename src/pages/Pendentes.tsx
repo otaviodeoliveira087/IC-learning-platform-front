@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
 import NavBar from "../components/NavBar";
 import { usuarioService } from "../service/usuarioService";
 import {
@@ -136,8 +137,13 @@ export default function AprovacaoUsuarios() {
 
             setCursos(prev => prev.filter(curso => curso.cur_id !== id));
 
-        } catch {
-            setErroAcao("Não foi possível aprovar o curso. Tente novamente.");
+        } catch (error) {
+            if (axios.isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0)) {
+                setCursos(prev => prev.filter(curso => curso.cur_id !== id));
+                setErroAcao("Este curso não está mais pendente.");
+            } else {
+                setErroAcao("Não foi possível aprovar o curso. Tente novamente.");
+            }
         } finally {
             setProcessando(false);
         }
@@ -152,8 +158,13 @@ export default function AprovacaoUsuarios() {
 
             setCursos(prev => prev.filter(curso => curso.cur_id !== id));
 
-        } catch {
-            setErroAcao("Não foi possível rejeitar o curso. Tente novamente.");
+        } catch (error) {
+            if (axios.isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0)) {
+                setCursos(prev => prev.filter(curso => curso.cur_id !== id));
+                setErroAcao("Este curso não está mais pendente.");
+            } else {
+                setErroAcao("Não foi possível rejeitar o curso. Tente novamente.");
+            }
         } finally {
             setProcessando(false);
         }
