@@ -12,6 +12,11 @@ interface Course {
 };
 
 export default function Cursos() {
+    const [searchParams] = useSearchParams();
+    return <ConteudoCursos key={searchParams.toString()} buscaInicial={searchParams.get("search") || ""} />;
+}
+
+function ConteudoCursos({ buscaInicial }: { buscaInicial: string }) {
     const [cursos, setCursos] = useState<Course[]>([]);
     const [estado, setEstado] = useState<"carregando" | "pronto" | "erro">("carregando");
     const [tentativa, setTentativa] = useState(0);
@@ -98,12 +103,7 @@ export default function Cursos() {
         navigate(`/detalhe-curso?id=${id}`);
     };
 
-    const [searchParams] = useSearchParams();
-    const [query, setQuery] = useState(searchParams.get("search") || "");
-
-    useEffect(() => {
-        setQuery(searchParams.get("search") || "");
-    }, [searchParams]);
+    const [query, setQuery] = useState(buscaInicial);
 
     const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         setQuery(event.target.value);

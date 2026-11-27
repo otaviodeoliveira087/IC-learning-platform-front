@@ -49,6 +49,10 @@ interface Curso {
 export default function DetalheCurso() {
     const [searchParam] = useSearchParams();
     const id = searchParam.get("id");
+    return <ConteudoDetalheCurso key={id ?? "sem-id"} id={id} />;
+}
+
+function ConteudoDetalheCurso({ id }: { id: string | null }) {
     const [materialConcluido, setMaterialConcluido] =
         useState(false);
     const [concluindoMaterial, setConcluindoMaterial] = useState(false);
@@ -59,7 +63,9 @@ export default function DetalheCurso() {
     const navigate = useNavigate();
 
     const [curso, setCurso] = useState<Curso | null>(null);
-    const [estado, setEstado] = useState<"carregando" | "pronto" | "erro" | "indisponivel">("carregando");
+    const [estado, setEstado] = useState<"carregando" | "pronto" | "erro" | "indisponivel">(
+        id ? "carregando" : "indisponivel"
+    );
     const [tentativa, setTentativa] = useState(0);
     const [moduloAberto, setModuloAberto] = useState<number | null>(null);
 
@@ -88,10 +94,7 @@ export default function DetalheCurso() {
     } | null>(null);
 
     useEffect(() => {
-        if (!id) {
-            setEstado("indisponivel");
-            return;
-        }
+        if (!id) return;
 
         const userStorage = localStorage.getItem("user");
 
