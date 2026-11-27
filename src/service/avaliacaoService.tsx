@@ -1,7 +1,14 @@
 import api from "./api";
 
 export const CreateAvaliacao = async (
-    data: any
+    data: {
+        ava_titulo: string;
+        ava_tipo: string;
+        ava_tempo_limite: number;
+        proctoring: boolean;
+        mod_id: number;
+        questoes: { texto: string; alternativas: { texto: string; correta: boolean }[] }[];
+    }
 ) => {
 
     const response =

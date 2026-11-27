@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { VerifyLogin } from "../service/auth";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 export default function Login() {
 
@@ -15,7 +16,7 @@ export default function Login() {
 
     const navigate = useNavigate();
 
-    function handleChange(e: any) {
+    function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
         setForm({ ...form, [e.target.name]: e.target.value });
     }
 
@@ -36,12 +37,11 @@ export default function Login() {
             } else {
                 navigate("/cursos");
             }
-        } catch (error: any) {
-            if (error.response?.data?.message) {
-                alert(error.response.data.message);
-            } else {
-                alert("Erro ao fazer login");
-            }
+        } catch (error: unknown) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            const texto = typeof mensagem === "string" ? mensagem :
+                Array.isArray(mensagem) ? mensagem.filter((item: unknown): item is string => typeof item === "string").join(" ") : "";
+            alert(texto || "Erro ao fazer login");
         }
     };
     return (

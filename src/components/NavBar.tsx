@@ -42,7 +42,7 @@ export default function NavBar() {
     const admin = user.tipoUsuario === 1;
 
     // Navegação
-    function navegar(rota: any) {
+    function navegar(rota: string) {
         navigate(rota);
         setMenuAberto(false);
         setCursosAberto(false);

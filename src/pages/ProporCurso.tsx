@@ -33,7 +33,7 @@ export default function CriarCurso() {
 
     const navigate = useNavigate();
 
-    function handleChange(e: any) {
+    function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
         setForm({ ...form, [e.target.name]: e.target.value });
     }
 

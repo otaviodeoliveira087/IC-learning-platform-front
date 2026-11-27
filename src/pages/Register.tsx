@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom"
 import { usuarioService } from "../service/usuarioService";
+import axios from "axios";
 
 export default function Register() {
   const [form, setForm] = useState({
@@ -32,12 +33,11 @@ export default function Register() {
 
       navigate("/login");
 
-    } catch (error: any) {
-      if (error.response?.data?.message) {
-        alert(error.response.data.message);
-      } else {
-        alert("Erro ao cadastrar usuário");
-      }
+    } catch (error: unknown) {
+      const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+      const texto = typeof mensagem === "string" ? mensagem :
+        Array.isArray(mensagem) ? mensagem.filter((item: unknown): item is string => typeof item === "string").join(" ") : "";
+      alert(texto || "Erro ao cadastrar usuário");
     }
   };
 

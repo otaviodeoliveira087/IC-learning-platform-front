@@ -114,7 +114,7 @@ export default function ResultadoAvaliacao() {
                 if (!Number.isSafeInteger(qtd) || qtd < 0) throw new Error("Contagem inválida");
 
                 setQtdTentativas(qtd);
-            } catch (error) {
+            } catch {
                 setErroTentativas(true);
             } finally {
                 setCarregandoTentativas(false);
