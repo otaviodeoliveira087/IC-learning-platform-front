@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import axios from "axios";
 import NavBar from "../components/NavBar";
 
 import {
@@ -94,6 +95,15 @@ export default function SolicitacoesRevisao() {
         setLoading
     ] = useState(true);
 
+    const [erroBusca, setErroBusca] = useState<string | null>(null);
+    const [erroAcao, setErroAcao] = useState<string | null>(null);
+    const [acaoPendente, setAcaoPendente] = useState<number | null>(null);
+
+    function mensagemDeErro(error: unknown, padrao: string) {
+        const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+        return typeof mensagem === "string" ? mensagem : padrao;
+    }
+
 
     async function carregarSolicitacoes() {
 
@@ -101,16 +111,19 @@ export default function SolicitacoesRevisao() {
 
             setLoading(true);
 
+            setErroBusca(null);
+
             const data = await BuscarSolicitacoesRevisaoProfessor();
+
+            if (!Array.isArray(data)) {
+                throw new Error("Resposta inválida ao buscar solicitações");
+            }
 
             setSolicitacoes(data);
 
         } catch (error) {
 
-            console.error(
-                "Erro ao buscar solicitações:",
-                error
-            );
+            setErroBusca(mensagemDeErro(error, "Não foi possível buscar as solicitações. Tente novamente."));
 
         } finally {
 
@@ -127,6 +140,9 @@ export default function SolicitacoesRevisao() {
 
         try {
 
+            setAcaoPendente(id);
+            setErroAcao(null);
+
             await AprovarSolicitacaoRevisao(id);
 
             setSolicitacoes(prev =>
@@ -137,11 +153,11 @@ export default function SolicitacoesRevisao() {
 
         } catch (error) {
 
-            console.error(
-                "Erro ao aprovar solicitação:",
-                error
-            );
+            setErroAcao(mensagemDeErro(error, "Não foi possível aprovar a solicitação. Tente novamente."));
 
+        } finally {
+
+            setAcaoPendente(null);
         }
 
     }
@@ -153,6 +169,9 @@ export default function SolicitacoesRevisao() {
 
         try {
 
+            setAcaoPendente(id);
+            setErroAcao(null);
+
             await RejeitarSolicitacaoRevisao(id);
 
             setSolicitacoes(prev =>
@@ -163,11 +182,11 @@ export default function SolicitacoesRevisao() {
 
         } catch (error) {
 
-            console.error(
-                "Erro ao rejeitar solicitação:",
-                error
-            );
+            setErroAcao(mensagemDeErro(error, "Não foi possível rejeitar a solicitação. Tente novamente."));
 
+        } finally {
+
+            setAcaoPendente(null);
         }
 
     }
@@ -200,6 +219,22 @@ export default function SolicitacoesRevisao() {
 
         );
 
+    }
+
+    if (erroBusca) {
+        return (
+            <div className="min-h-screen bg-gray-950 text-white">
+                <NavBar />
+                <div className="mx-auto max-w-2xl p-6">
+                    <div role="alert" className="rounded-2xl border border-red-800 bg-red-900/20 p-6">
+                        <p>{erroBusca}</p>
+                        <button onClick={carregarSolicitacoes} className="mt-4 rounded-xl bg-blue-600 px-5 py-3 font-semibold">
+                            Tentar novamente
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
     }
 
 
@@ -247,6 +282,8 @@ export default function SolicitacoesRevisao() {
 
                 </div>
 
+
+                {erroAcao && <p role="alert" className="mb-6 rounded-xl border border-red-800 bg-red-900/20 p-4">{erroAcao}</p>}
 
                 {/* RESUMO */}
 
@@ -664,28 +701,30 @@ export default function SolicitacoesRevisao() {
 
 
                                             <button
+                                                disabled={acaoPendente !== null}
                                                 onClick={() =>
                                                     aprovar(
                                                         solicitacao.rev_id
                                                     )
                                                 }
-                                                className="flex-1 bg-green-600 hover:bg-green-700 transition py-3 rounded-xl font-semibold"
+                                                className="flex-1 bg-green-600 hover:bg-green-700 disabled:opacity-50 transition py-3 rounded-xl font-semibold"
                                             >
 
                                                 <i className="bi bi-check-lg mr-2"></i>
 
-                                                Aprovar
+                                                {acaoPendente === solicitacao.rev_id ? "Processando..." : "Aprovar"}
 
                                             </button>
 
 
                                             <button
+                                                disabled={acaoPendente !== null}
                                                 onClick={() =>
                                                     rejeitar(
                                                         solicitacao.rev_id
                                                     )
                                                 }
-                                                className="flex-1 bg-red-600 hover:bg-red-700 transition py-3 rounded-xl font-semibold"
+                                                className="flex-1 bg-red-600 hover:bg-red-700 disabled:opacity-50 transition py-3 rounded-xl font-semibold"
                                             >
 
                                                 <i className="bi bi-x-lg mr-2"></i>
