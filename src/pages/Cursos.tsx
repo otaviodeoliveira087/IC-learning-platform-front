@@ -195,9 +195,9 @@ function ConteudoCursos({ buscaInicial }: { buscaInicial: string }) {
                 <section className="max-w-7xl mx-auto py-12 px-6" aria-live="polite">
                     <p className="text-gray-400">
                         <span className="text-3xl font-bold text-white mr-2">
-                            {estado === "pronto" ? cursos.length : "—"}
+                            {estado === "pronto" ? cursosFiltrados.length : "—"}
                         </span>
-                        cursos disponíveis
+                        {" "}{estado === "pronto" && cursosFiltrados.length === 1 ? "curso disponível" : "cursos disponíveis"}
                     </p>
                 </section>
 
