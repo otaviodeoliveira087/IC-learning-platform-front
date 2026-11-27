@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
 import {
     CheckCircle,
     XCircle,
@@ -92,6 +93,7 @@ export default function ResultadoAvaliacao() {
     const [loading, setLoading] =
         useState(true);
     const [iniciandoProva, setIniciandoProva] = useState(false);
+    const [erroNovaTentativa, setErroNovaTentativa] = useState<string | null>(null);
     const [carregandoTentativas, setCarregandoTentativas] = useState(true);
     const [erroTentativas, setErroTentativas] = useState(false);
     const [recarregarTentativas, setRecarregarTentativas] = useState(0);
@@ -129,10 +131,14 @@ export default function ResultadoAvaliacao() {
         try {
 
             setIniciandoProva(true);
+            setErroNovaTentativa(null);
 
             const data = await IniciarProva(
                 resultado.avaliacao.id
             );
+            if (!Number.isSafeInteger(data?.tentativaId) || data.tentativaId <= 0) {
+                throw new Error("Identificador de tentativa inválido");
+            }
 
             navigate(
                 `/avaliacao/${data.tentativaId}`
@@ -140,10 +146,9 @@ export default function ResultadoAvaliacao() {
 
         } catch (error) {
 
-            console.error(
-                "Erro ao iniciar nova tentativa:",
-                error
-            );
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setErroNovaTentativa(typeof mensagem === "string" ? mensagem :
+                "Não foi possível iniciar outra tentativa. Tente novamente.");
 
         } finally {
 
@@ -159,8 +164,9 @@ export default function ResultadoAvaliacao() {
         try {
 
             setSolicitandoRevisao(true);
+            setMensagemRevisao("");
 
-            await SolicitarRevisao(resultado.tentativaId, justifiativa);
+            await SolicitarRevisao(resultado.tentativaId, justifiativa.trim());
 
             setMensagemRevisao(
                 "Solicitação enviada com sucesso. Aguarde a análise do professor."
@@ -180,11 +186,9 @@ export default function ResultadoAvaliacao() {
 
         } catch (error) {
 
-            console.error(error);
-
-            setMensagemRevisao(
-                "Não foi possível enviar a solicitação."
-            );
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setMensagemRevisao(typeof mensagem === "string" ? mensagem :
+                "Não foi possível enviar a solicitação. Tente novamente.");
 
         } finally {
 
@@ -199,6 +203,8 @@ export default function ResultadoAvaliacao() {
         setLoading(true);
         setCarregandoTentativas(true);
         setErroResultado(false);
+        setErroNovaTentativa(null);
+        setMensagemRevisao("");
         setResultado(null);
         const resultadoId = Number(id);
         if (!Number.isSafeInteger(resultadoId) || resultadoId <= 0) {
@@ -448,6 +454,9 @@ export default function ResultadoAvaliacao() {
                 {!resultado.aprovado && (
                     <div className="mt-6">
 
+                        {erroNovaTentativa && <p role="alert" className="mb-4 rounded-xl border border-red-700 bg-red-900/20 p-4">{erroNovaTentativa}</p>}
+                        {mensagemRevisao && <p role="status" className="mb-4 rounded-xl border border-gray-700 bg-gray-900 p-4">{mensagemRevisao}</p>}
+
                         {carregandoTentativas ? (
                             <p role="status" className="text-gray-300">Conferindo tentativas disponíveis...</p>
                         ) : erroTentativas ? (
@@ -577,9 +586,17 @@ export default function ResultadoAvaliacao() {
                                         Você pode enviar uma nova solicitação.
                                     </p>
 
+                                    <textarea
+                                        value={justifiativa}
+                                        onChange={(e) => setJustificativa(e.target.value)}
+                                        placeholder="Explique por que precisa de outra tentativa..."
+                                        className="mt-4 w-full min-h-[120px] rounded-xl border border-gray-700 bg-gray-900 p-4 text-white placeholder-gray-500 outline-none focus:border-blue-500 resize-none"
+                                        maxLength={1000}
+                                    />
+
                                     <button
                                         onClick={solicitarRevisao}
-                                        disabled={solicitandoRevisao}
+                                        disabled={!justifiativa.trim() || solicitandoRevisao}
                                         className="mt-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-5 py-3 rounded-xl font-semibold transition"
                                     >
                                         {solicitandoRevisao
@@ -640,12 +657,6 @@ export default function ResultadoAvaliacao() {
                                     >
                                         {solicitandoRevisao ? "Enviando..." : "Enviar solicitação"}
                                     </button>
-
-                                    {mensagemRevisao && (
-                                        <p className="mt-3 text-sm text-gray-400">
-                                            {mensagemRevisao}
-                                        </p>
-                                    )}
 
                                 </div>
 
