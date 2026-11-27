@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 
@@ -7,7 +7,6 @@ import NavBar from "../components/NavBar";
 import { GetCursosPorUsuario } from "../service/cursoService";
 import { GetModuloByCurso } from "../service/moduloService";
 import { CreateAvaliacao } from "../service/avaliacaoService";
-// import { CreateAvaliacao } from "../service/avaliacaoService";
 
 interface Curso {
     cur_id: number;
@@ -35,7 +34,14 @@ export default function CriarAvaliacao() {
 
     const [cursos, setCursos] = useState<Curso[]>([]);
     const [modulos, setModulos] = useState<Modulo[]>([]);
+    const [loadingCursos, setLoadingCursos] = useState(true);
     const [loadingModulos, setLoadingModulos] = useState(false);
+    const [erroCursos, setErroCursos] = useState<string | null>(null);
+    const [erroModulos, setErroModulos] = useState<string | null>(null);
+    const [erroFormulario, setErroFormulario] = useState<string | null>(null);
+    const [salvando, setSalvando] = useState(false);
+    const buscaCursos = useRef(0);
+    const buscaModulos = useRef(0);
 
     const [form, setForm] = useState({
         curso_id: "",
@@ -57,45 +63,57 @@ export default function CriarAvaliacao() {
             ]
         }))
     );
-    useEffect(() => {
-
-        async function carregarCursos() {
-
-            const data =
-                await GetCursosPorUsuario();
-
-            setCursos(data);
+    async function carregarCursos() {
+        const busca = ++buscaCursos.current;
+        try {
+            setLoadingCursos(true);
+            setErroCursos(null);
+            const data = await GetCursosPorUsuario();
+            if (busca === buscaCursos.current) setCursos(data);
+        } catch (error) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            if (busca === buscaCursos.current) {
+                setErroCursos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar seus cursos.");
+            }
+        } finally {
+            if (busca === buscaCursos.current) setLoadingCursos(false);
         }
+    }
 
-        carregarCursos();
-
+    useEffect(() => {
+        void carregarCursos();
+        return () => { buscaCursos.current += 1; };
     }, []);
 
-    useEffect(() => {
-
-        async function carregarModulos() {
-
-            if (!form.curso_id) {
-
-                setModulos([]);
-
-                return;
-            }
-
+    async function carregarModulos(cursoId: number) {
+        const busca = ++buscaModulos.current;
+        try {
             setLoadingModulos(true);
-
-            const data =
-                await GetModuloByCurso(
-                    Number(form.curso_id)
-                );
-
-            setModulos(data);
-
-            setLoadingModulos(false);
+            setErroModulos(null);
+            setModulos([]);
+            const data = await GetModuloByCurso(cursoId);
+            if (!Array.isArray(data)) throw new Error("Resposta inválida ao buscar módulos");
+            if (busca === buscaModulos.current) setModulos(data);
+        } catch (error) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            if (busca === buscaModulos.current) {
+                setErroModulos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar os módulos.");
+            }
+        } finally {
+            if (busca === buscaModulos.current) setLoadingModulos(false);
         }
+    }
 
-        carregarModulos();
-
+    useEffect(() => {
+        if (!form.curso_id) {
+            buscaModulos.current += 1;
+            setModulos([]);
+            setErroModulos(null);
+            setLoadingModulos(false);
+            return;
+        }
+        void carregarModulos(Number(form.curso_id));
+        return () => { buscaModulos.current += 1; };
     }, [form.curso_id]);
 
     function handleChange(
@@ -161,20 +179,21 @@ export default function CriarAvaliacao() {
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
+        setErroFormulario(null);
 
         // Validar dados principais
         if (!form.curso_id || !form.mod_id) {
-            alert("Selecione um curso e um módulo.");
+            setErroFormulario("Selecione um curso e um módulo.");
             return;
         }
 
         if (!form.ava_titulo.trim()) {
-            alert("Informe o título da avaliação.");
+            setErroFormulario("Informe o título da avaliação.");
             return;
         }
 
-        if (!form.ava_tempo_limite || Number(form.ava_tempo_limite) <= 0) {
-            alert("Informe um tempo limite válido.");
+        if (!Number.isSafeInteger(Number(form.ava_tempo_limite)) || Number(form.ava_tempo_limite) < 1) {
+            setErroFormulario("Informe um tempo limite em minutos inteiros, maior que zero.");
             return;
         }
 
@@ -185,7 +204,7 @@ export default function CriarAvaliacao() {
         );
 
         if (questoesPreenchidas.length === 0) {
-            alert("Adicione pelo menos uma questão.");
+            setErroFormulario("Adicione pelo menos uma questão.");
             return;
         }
 
@@ -194,19 +213,19 @@ export default function CriarAvaliacao() {
             const questao = questoesPreenchidas[i];
 
             if (!questao.texto.trim()) {
-                alert(`A questão ${i + 1} não possui enunciado.`);
+                setErroFormulario(`A questão ${i + 1} não possui enunciado.`);
                 return;
             }
 
             if (questao.alternativas.some(a => !a.texto.trim())) {
-                alert(`Preencha todas as alternativas da questão ${i + 1}.`);
+                setErroFormulario(`Preencha todas as alternativas da questão ${i + 1}.`);
                 return;
             }
 
             const corretas = questao.alternativas.filter(a => a.correta);
 
             if (corretas.length !== 1) {
-                alert(`A questão ${i + 1} precisa ter exatamente uma alternativa correta.`);
+                setErroFormulario(`A questão ${i + 1} precisa ter exatamente uma alternativa correta.`);
                 return;
             }
         }
@@ -222,16 +241,17 @@ export default function CriarAvaliacao() {
         };
 
         try {
+            setSalvando(true);
             await CreateAvaliacao(dados);
-
-            alert("Avaliação criada com sucesso.");
 
             navigate("/cursos");
 
         } catch (error: unknown) {
             const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
-            alert(typeof mensagem === "string" ? mensagem :
-                Array.isArray(mensagem) ? mensagem.join("\n") : "Não foi possível criar a avaliação.");
+            setErroFormulario(typeof mensagem === "string" ? mensagem :
+                Array.isArray(mensagem) ? mensagem.join(" ") : "Não foi possível criar a avaliação. Tente novamente.");
+        } finally {
+            setSalvando(false);
         }
     }
 
@@ -251,6 +271,29 @@ export default function CriarAvaliacao() {
 
                     </h1>
 
+                    {erroCursos && (
+                        <div role="alert" className="mb-5 rounded-xl border border-red-800 bg-red-900/20 p-4">
+                            <p>{erroCursos}</p>
+                            <button type="button" onClick={carregarCursos} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 font-semibold">
+                                Tentar novamente
+                            </button>
+                        </div>
+                    )}
+                    {!loadingCursos && !erroCursos && cursos.length === 0 && (
+                        <p role="status" className="mb-5 text-gray-300">Você ainda não tem cursos disponíveis para criar uma avaliação.</p>
+                    )}
+                    {erroModulos && form.curso_id && (
+                        <div role="alert" className="mb-5 rounded-xl border border-red-800 bg-red-900/20 p-4">
+                            <p>{erroModulos}</p>
+                            <button type="button" onClick={() => carregarModulos(Number(form.curso_id))} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 font-semibold">
+                                Tentar buscar módulos
+                            </button>
+                        </div>
+                    )}
+                    {!loadingModulos && !erroModulos && form.curso_id && modulos.length === 0 && (
+                        <p role="status" className="mb-5 text-gray-300">Este curso ainda não tem módulos. Crie um módulo antes de adicionar uma avaliação.</p>
+                    )}
+
                     <form
                         onSubmit={handleSubmit}
                         className="space-y-6"
@@ -264,10 +307,11 @@ export default function CriarAvaliacao() {
                                 name="curso_id"
                                 value={form.curso_id}
                                 onChange={handleChange}
+                                disabled={loadingCursos || !!erroCursos || cursos.length === 0 || salvando}
                                 className="w-full p-4 rounded-xl bg-gray-800"
                             >
                                 <option value="">
-                                    Curso
+                                    {loadingCursos ? "Carregando cursos..." : "Selecione um curso"}
                                 </option>
                                 {cursos.map(c => (
                                     <option
@@ -288,7 +332,7 @@ export default function CriarAvaliacao() {
                                 name="mod_id"
                                 value={form.mod_id}
                                 onChange={handleChange}
-                                disabled={!form.curso_id || loadingModulos}
+                                disabled={!form.curso_id || loadingModulos || !!erroModulos || modulos.length === 0 || salvando}
                                 className="w-full p-4 rounded-xl bg-gray-800"
                             >
                                 <option value="">
@@ -327,6 +371,9 @@ export default function CriarAvaliacao() {
                             </label>
                             <input
                                 name="ava_tempo_limite"
+                                type="number"
+                                min={1}
+                                step={1}
                                 value={form.ava_tempo_limite}
                                 onChange={handleChange}
                                 placeholder="Tempo limite questões (minutos)"
@@ -408,11 +455,15 @@ export default function CriarAvaliacao() {
 
                         </div>
 
+                        {erroFormulario && <p role="alert" className="rounded-xl border border-red-800 bg-red-900/20 p-4">{erroFormulario}</p>}
+
                         <button
-                            className="w-full bg-green-600 hover:bg-green-700 py-4 rounded-xl font-semibold"
+                            type="submit"
+                            disabled={loadingCursos || !!erroCursos || !form.curso_id || loadingModulos || !!erroModulos || modulos.length === 0 || salvando}
+                            className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 py-4 rounded-xl font-semibold"
                         >
 
-                            Criar Avaliação
+                            {salvando ? "Criando..." : "Criar Avaliação"}
 
                         </button>
 
