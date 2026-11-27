@@ -64,7 +64,11 @@ export default function Avaliacao() {
             navigate(`/resultado/${id}`, { replace: true });
             return;
         }
+        const diferenca = novo.questao
+            ? Date.parse(novo.prazo ?? "") - Date.parse(novo.agora) : 0;
+        if (!Number.isFinite(diferenca)) throw new Error("Prazo da questão inválido");
         setEstado(novo);
+        setSegundos(Math.ceil(Math.max(0, diferenca) / 1000));
         setEscolha(null);
         setErro(null);
         setAviso(null);
@@ -91,24 +95,21 @@ export default function Avaliacao() {
         void sincronizar();
     }, [sincronizar]);
 
+    const questaoId = estado?.questao?.que_id;
     useEffect(() => {
-        if (!estado?.questao || !estado.prazo) {
-            setSegundos(0);
-            return;
-        }
+        if (!questaoId || !estado?.prazo) return;
         // A diferença entre os horários vem do servidor; o relógio do aparelho
         // serve apenas para desenhar o contador, nunca para validar respostas.
         const restante = Math.max(0, Date.parse(estado.prazo) - Date.parse(estado.agora));
         const fim = performance.now() + restante;
         const atualizar = () => setSegundos(Math.max(0, Math.ceil((fim - performance.now()) / 1000)));
-        atualizar();
         const intervalo = window.setInterval(atualizar, 500);
         const expiracao = window.setTimeout(() => void sincronizar(), restante + 100);
         return () => {
             window.clearInterval(intervalo);
             window.clearTimeout(expiracao);
         };
-    }, [estado?.prazo, estado?.agora, estado?.questao?.que_id, sincronizar]);
+    }, [estado?.prazo, estado?.agora, questaoId, sincronizar]);
 
     async function abrir() {
         if (ocupado) return;
