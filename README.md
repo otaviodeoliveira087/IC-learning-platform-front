@@ -4,7 +4,7 @@ Interface React, TypeScript e Vite da plataforma de cursos. A API fica no reposi
 
 ## Executar localmente
 
-Use Node 22 e npm. Copie `.env.example` para `.env` e defina `VITE_API_URL` com o endereço da API que deseja testar. Para uma API local, use `http://localhost:3000`. A variável é incorporada ao site durante o build; a Vercel precisa ter o endereço correto configurado ao publicar uma nova revisão.
+Use Node 22 e npm. Copie `.env.example` para `.env` e defina `VITE_API_URL` com o endereço da API que deseja testar. Para uma API local, use `http://localhost:3000`. O `.env` é local e não é enviado ao Git. A variável é incorporada ao site durante o build; o professor precisa definir `VITE_API_URL` na Vercel antes de publicar uma nova revisão.
 
 ```powershell
 Copy-Item .env.example .env
