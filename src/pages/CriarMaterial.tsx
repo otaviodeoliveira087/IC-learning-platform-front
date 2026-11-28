@@ -70,8 +70,17 @@ export default function CriarMaterial() {
     }
 
     useEffect(() => {
-        void carregarCursos();
-        return () => { buscaCursos.current += 1; };
+        const busca = ++buscaCursos.current;
+        void GetCursosPorUsuario()
+            .then(data => { if (busca === buscaCursos.current) setCursos(data); })
+            .catch(error => {
+                const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+                if (busca === buscaCursos.current) {
+                    setErroCursos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar seus cursos.");
+                }
+            })
+            .finally(() => { if (busca === buscaCursos.current) setLoadingCursos(false); });
+        return () => { buscaCursos.current += 1; buscaModulos.current += 1; };
     }, []);
 
     async function carregarModulos(cursoId: number) {
@@ -93,18 +102,6 @@ export default function CriarMaterial() {
         }
     }
 
-    useEffect(() => {
-        if (!form.curso_id) {
-            buscaModulos.current += 1;
-            setModulos([]);
-            setErroModulos(null);
-            setLoadingModulos(false);
-            return;
-        }
-        void carregarModulos(Number(form.curso_id));
-        return () => { buscaModulos.current += 1; };
-    }, [form.curso_id]);
-
     function handleChange(
         e: React.ChangeEvent<
             HTMLInputElement |
@@ -123,6 +120,13 @@ export default function CriarMaterial() {
                 ? { mod_id: "" }
                 : {}),
         }));
+        if (name === "curso_id") {
+            buscaModulos.current += 1;
+            setModulos([]);
+            setErroModulos(null);
+            setLoadingModulos(false);
+            if (value) void carregarModulos(Number(value));
+        }
     }
 
     function handleFile(

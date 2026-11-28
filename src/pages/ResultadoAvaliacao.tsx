@@ -71,9 +71,13 @@ interface Resultado {
 
 
 export default function ResultadoAvaliacao() {
-
     const { id } = useParams();
+    return <ConteudoResultado key={id} id={id} />;
+}
 
+function ConteudoResultado({ id }: { id: string | undefined }) {
+    const resultadoId = Number(id);
+    const idValido = Number.isSafeInteger(resultadoId) && resultadoId > 0;
     const navigate = useNavigate();
 
     const [resultado, setResultado] =
@@ -91,13 +95,13 @@ export default function ResultadoAvaliacao() {
         useState("");
 
     const [loading, setLoading] =
-        useState(true);
+        useState(idValido);
     const [iniciandoProva, setIniciandoProva] = useState(false);
     const [erroNovaTentativa, setErroNovaTentativa] = useState<string | null>(null);
     const [carregandoTentativas, setCarregandoTentativas] = useState(true);
     const [erroTentativas, setErroTentativas] = useState(false);
     const [recarregarTentativas, setRecarregarTentativas] = useState(0);
-    const [erroResultado, setErroResultado] = useState(false);
+    const [erroResultado, setErroResultado] = useState(!idValido);
     const [recarregarResultado, setRecarregarResultado] = useState(0);
 
     useEffect(() => {
@@ -199,19 +203,7 @@ export default function ResultadoAvaliacao() {
 
 
     useEffect(() => {
-
-        setLoading(true);
-        setCarregandoTentativas(true);
-        setErroResultado(false);
-        setErroNovaTentativa(null);
-        setMensagemRevisao("");
-        setResultado(null);
-        const resultadoId = Number(id);
-        if (!Number.isSafeInteger(resultadoId) || resultadoId <= 0) {
-            setErroResultado(true);
-            setLoading(false);
-            return;
-        }
+        if (!idValido) return;
 
         let ativo = true;
 
@@ -244,7 +236,17 @@ export default function ResultadoAvaliacao() {
         carregarResultado();
         return () => { ativo = false; };
 
-    }, [id, recarregarResultado]);
+    }, [idValido, resultadoId, recarregarResultado]);
+
+    const tentarNovamente = () => {
+        setLoading(true);
+        setCarregandoTentativas(true);
+        setErroResultado(false);
+        setErroNovaTentativa(null);
+        setMensagemRevisao("");
+        setResultado(null);
+        setRecarregarResultado(valor => valor + 1);
+    };
 
     const statusRevisao = resultado?.solicitacaoRevisao?.status ?? null;
 
@@ -276,10 +278,10 @@ export default function ResultadoAvaliacao() {
                 <div className="text-center">
 
                     <p className="text-xl">
-                        {erroResultado ? "Não foi possível carregar o resultado." : "Resultado não encontrado."}
+                        {!idValido ? "Endereço de resultado inválido." : erroResultado ? "Não foi possível carregar o resultado." : "Resultado não encontrado."}
                     </p>
-                    {erroResultado && (
-                        <button onClick={() => setRecarregarResultado(valor => valor + 1)}
+                    {idValido && erroResultado && (
+                        <button onClick={tentarNovamente}
                             className="mt-5 mr-3 bg-green-700 px-5 py-3 rounded-xl">
                             Tentar novamente
                         </button>

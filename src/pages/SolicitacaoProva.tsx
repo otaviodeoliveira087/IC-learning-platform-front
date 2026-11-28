@@ -82,6 +82,17 @@ type SolicitacaoRevisao = {
 };
 
 
+function mensagemDeErro(error: unknown, padrao: string) {
+    const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+    return typeof mensagem === "string" ? mensagem : padrao;
+}
+
+async function buscarSolicitacoes() {
+    const data = await BuscarSolicitacoesRevisaoProfessor();
+    if (!Array.isArray(data)) throw new Error("Resposta inválida ao buscar solicitações");
+    return data as SolicitacaoRevisao[];
+}
+
 export default function SolicitacoesRevisao() {
 
     const [
@@ -99,26 +110,12 @@ export default function SolicitacoesRevisao() {
     const [erroAcao, setErroAcao] = useState<string | null>(null);
     const [acaoPendente, setAcaoPendente] = useState<number | null>(null);
 
-    function mensagemDeErro(error: unknown, padrao: string) {
-        const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
-        return typeof mensagem === "string" ? mensagem : padrao;
-    }
-
 
     async function carregarSolicitacoes() {
-
+        setLoading(true);
+        setErroBusca(null);
         try {
-
-            setLoading(true);
-
-            setErroBusca(null);
-
-            const data = await BuscarSolicitacoesRevisaoProfessor();
-
-            if (!Array.isArray(data)) {
-                throw new Error("Resposta inválida ao buscar solicitações");
-            }
-
+            const data = await buscarSolicitacoes();
             setSolicitacoes(data);
 
         } catch (error) {
@@ -193,9 +190,14 @@ export default function SolicitacoesRevisao() {
 
 
     useEffect(() => {
-
-        carregarSolicitacoes();
-
+        let ativo = true;
+        void buscarSolicitacoes()
+            .then(data => { if (ativo) setSolicitacoes(data); })
+            .catch(error => {
+                if (ativo) setErroBusca(mensagemDeErro(error, "Não foi possível buscar as solicitações. Tente novamente."));
+            })
+            .finally(() => { if (ativo) setLoading(false); });
+        return () => { ativo = false; };
     }, []);
 
 

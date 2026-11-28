@@ -61,8 +61,15 @@ export default function MeusCursos() {
     }
 
     useEffect(() => {
-        carregarCursos();
-        carregarAlunos();
+        let ativo = true;
+        void GetCursosPorUsuario()
+            .then(data => { if (ativo) setCursos(data); })
+            .catch(() => { if (ativo) setErroCursos(true); })
+            .finally(() => { if (ativo) setLoading(false); });
+        void buscaAlunosProfessor()
+            .then(data => { if (ativo) setTotalMatriculas(data.totalAlunos); })
+            .catch(() => { if (ativo) setErroMatriculas(true); });
+        return () => { ativo = false; };
     }, []);
 
     const cursosFiltrados =

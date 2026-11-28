@@ -64,6 +64,10 @@ export default function AprovacaoUsuarios() {
         setLoading(true);
         setErroUsuarios(false);
         setErroCursos(false);
+        await buscarDados(() => true);
+    }
+
+    async function buscarDados(ativo: () => boolean) {
         try {
 
             const usuariosData =
@@ -71,12 +75,10 @@ export default function AprovacaoUsuarios() {
                     .getUsuariosPendentes();
             if (!Array.isArray(usuariosData)) throw new Error("Lista de usuários inválida");
 
-            setUsuarios(
-                usuariosData
-            );
+            if (ativo()) setUsuarios(usuariosData);
 
         } catch {
-            setErroUsuarios(true);
+            if (ativo()) setErroUsuarios(true);
         }
 
         try {
@@ -85,15 +87,13 @@ export default function AprovacaoUsuarios() {
                 await GetCursosPendentes();
             if (!Array.isArray(cursosData)) throw new Error("Lista de cursos inválida");
 
-            setCursos(
-                cursosData
-            );
+            if (ativo()) setCursos(cursosData);
 
         } catch {
-            setErroCursos(true);
+            if (ativo()) setErroCursos(true);
         }
 
-        setLoading(false);
+        if (ativo()) setLoading(false);
     }
 
     async function aprovarUsuario(id: number) {
@@ -181,7 +181,9 @@ export default function AprovacaoUsuarios() {
     }
 
     useEffect(() => {
-        carregarDados();
+        let ativo = true;
+        void buscarDados(() => ativo);
+        return () => { ativo = false; };
     }, []);
 
     if (loading) {

@@ -47,7 +47,16 @@ export default function CriarModulo() {
     }
 
     useEffect(() => {
-        void carregarCursos();
+        const busca = ++buscaAtual.current;
+        void GetCursosPorUsuario()
+            .then(data => { if (busca === buscaAtual.current) setCursos(data); })
+            .catch(error => {
+                const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+                if (busca === buscaAtual.current) {
+                    setErroCursos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar seus cursos.");
+                }
+            })
+            .finally(() => { if (busca === buscaAtual.current) setCarregandoCursos(false); });
         return () => { buscaAtual.current += 1; };
     }, []);
 
