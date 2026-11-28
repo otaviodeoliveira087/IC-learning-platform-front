@@ -20,6 +20,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint -- --max-warnings 0
       - run: npm run build
         env:
           VITE_API_URL: https://api.example.test

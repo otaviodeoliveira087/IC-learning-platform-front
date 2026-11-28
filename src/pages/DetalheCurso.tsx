@@ -528,12 +528,12 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                                                         </p>
 
                                                                         <p
-                                                                            className={`text-sm ${modulo.avaliacao.nota! >= 7
+                                                                            className={`text-sm ${modulo.avaliacao.nota! >= 7.5
                                                                                 ? "text-green-400"
                                                                                 : "text-red-400"
                                                                                 }`}
                                                                         >
-                                                                            {modulo.avaliacao.nota! >= 7
+                                                                            {modulo.avaliacao.nota! >= 7.5
                                                                                 ? "Aprovado"
                                                                                 : "Reprovado"}
                                                                         </p>
