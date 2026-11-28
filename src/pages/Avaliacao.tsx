@@ -33,7 +33,12 @@ interface EstadoTentativa {
 
 export default function Avaliacao() {
     const { tentativaId } = useParams();
+    return <ConteudoAvaliacao key={tentativaId} tentativaId={tentativaId} />;
+}
+
+function ConteudoAvaliacao({ tentativaId }: { tentativaId: string | undefined }) {
     const id = Number(tentativaId);
+    const idValido = Number.isSafeInteger(id) && id > 0;
     const navigate = useNavigate();
     const [estado, setEstado] = useState<EstadoTentativa | null>(null);
     const [escolha, setEscolha] = useState<number | null>(null);
@@ -96,10 +101,18 @@ export default function Avaliacao() {
     }, [aplicarEstado, id]);
 
     useEffect(() => {
-        void sincronizar();
-    }, [sincronizar]);
+        if (!idValido) return;
+        let ativo = true;
+        void BuscarTentativa(id)
+            .then(novo => ativo ? aplicarEstado(novo) : undefined)
+            .catch(() => {
+                if (ativo) setErro("Não foi possível carregar a prova. Confira sua conexão e tente novamente.");
+            });
+        return () => { ativo = false; };
+    }, [aplicarEstado, id, idValido]);
 
     const estadoAtual = estado?.tentativaId === id ? estado : null;
+    const erroAtual = idValido ? erro : "Endereço de prova inválido.";
     const questaoId = estadoAtual?.questao?.que_id;
     useEffect(() => {
         if (!questaoId || !estadoAtual?.prazo) return;
@@ -147,16 +160,18 @@ export default function Avaliacao() {
         <div className="min-h-screen bg-gray-950 text-white">
             <NavBar />
             <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-                {erro && (
+                {erroAtual && (
                     <div role="alert" className="mb-6 rounded-xl border border-red-500/50 bg-red-950/40 p-4">
-                        <p>{erro}</p>
-                        <button type="button" onClick={() => void sincronizar()}
-                            className="mt-3 rounded-lg border border-red-300 px-4 py-2 font-semibold focus-visible:outline focus-visible:outline-2">
-                            Tentar novamente
-                        </button>
+                        <p>{erroAtual}</p>
+                        {idValido && (
+                            <button type="button" onClick={() => void sincronizar()} disabled={ocupado}
+                                className="mt-3 rounded-lg border border-red-300 px-4 py-2 font-semibold focus-visible:outline focus-visible:outline-2 disabled:opacity-50">
+                                Tentar novamente
+                            </button>
+                        )}
                     </div>
                 )}
-                {!estadoAtual && !erro && <p role="status">Carregando avaliação...</p>}
+                {!estadoAtual && !erroAtual && <p role="status">Carregando avaliação...</p>}
                 {estadoAtual && (
                     <div className="rounded-2xl border border-gray-700 bg-gray-900 p-6 shadow-xl sm:p-8">
                         <p className="text-sm font-semibold uppercase tracking-widest text-green-400">Avaliação</p>
