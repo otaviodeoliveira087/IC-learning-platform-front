@@ -1,6 +1,6 @@
 // src/pages/Login.tsx
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { VerifyLogin } from "../service/auth";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
@@ -15,6 +15,7 @@ export default function Login() {
     });
 
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
 
     function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
         setForm({ ...form, [e.target.name]: e.target.value });
@@ -58,6 +59,12 @@ export default function Login() {
                     <h2 className="text-2xl font-bold mb-6 text-center">
                         Entrar
                     </h2>
+
+                    {searchParams.get("session") === "expired" && (
+                        <p role="status" className="mb-4 text-amber-200">
+                            Sua sessão expirou ou foi encerrada. Entre novamente para continuar.
+                        </p>
+                    )}
 
                     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
                         <input

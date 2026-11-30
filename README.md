@@ -24,3 +24,12 @@ npm run preview
 O professor mantém a Vercel. Após publicar a revisão, confira se `GET /curso/all` no endereço da API retorna JSON. O catálogo deve mostrar cursos reais ou uma mensagem de catálogo vazio quando a API responder `[]`. Se a API falhar, deve aparecer um erro com opção de tentar novamente. Uma página `Placeholder | Cloud Run` é HTML e não comprova que a API esteja funcionando.
 
 Depois valide login, proposta e aprovação de curso, criação de módulo e material, matrícula, progresso e avaliação com contas de teste. A conclusão também depende da configuração correta do banco e do S3 na API. As responsabilidades e pendências estão em `PLANO-EXECUCAO.md` na pasta OTAVIO.
+
+## Verificar tratamento de sessao
+
+`node test/auth-session-check.mjs` executa o interceptor real com Axios e um
+adaptador de resposta deterministico. Verifica token vencido, falha de login,
+resposta antiga apos novo login, erros 403/500 e requisicao sem token.
+Uma resposta 401 de uma sessao atual encerra esse login e leva a tela de entrada
+com aviso em portugues. Uma senha errada no login nao dispara esse encerramento.
+O workflow executa essa verificacao junto com lint e build.
