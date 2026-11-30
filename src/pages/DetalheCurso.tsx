@@ -39,6 +39,7 @@ interface Modulo {
     avaliacao?: Avaliacao | null;
 }
 interface Curso {
+    podeEditar?: boolean;
     cur_titulo: string;
     cur_descricao: string;
     cur_capa_url: string;
@@ -254,7 +255,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
 
     const renderMaterial = () => {
 
-        if (!matricula?.matriculado) {
+        if (!matricula?.matriculado && !curso?.podeEditar) {
             return (
                 <div className="bg-gray-900 rounded-2xl h-[400px] flex items-center justify-center text-gray-400 border border-gray-800">
                     Faça matrícula para acessar os conteúdos do curso
@@ -475,6 +476,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                                     {modulo.avaliacao && (
 
                                                         <button
+                                                            disabled={curso.podeEditar && !matricula?.matriculado}
                                                             onClick={() => {
 
                                                                 if (modulo.avaliacao?.respondida || modulo.avaliacao?.tentativa_id) {
@@ -517,7 +519,9 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                                                 {!modulo.avaliacao.respondida ? (
 
                                                                     <span className="text-sm text-indigo-300">
-                                                                        Responder
+                                                                        {curso.podeEditar && !matricula?.matriculado
+                                                                            ? "Disponível para alunos matriculados"
+                                                                            : "Responder"}
                                                                     </span>
 
                                                                 ) : (
@@ -596,7 +600,11 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                             </div>
 
                             <div className="mt-6">
-                                {matricula?.matriculado ? (
+                                {curso.podeEditar && !matricula?.matriculado ? (
+                                    <p className="text-sm text-gray-300">
+                                        Prévia do curso: você pode conferir os materiais sem se matricular.
+                                    </p>
+                                ) : matricula?.matriculado ? (
                                     <div className="space-y-3">
                                         <div className="bg-green-900/30 border border-green-700 rounded-xl p-4">
                                             <p className="font-semibold text-green-400">
