@@ -44,11 +44,13 @@ O menu Cursos abre por clique, permite Tab/Enter e fecha com Escape. A lista do
 professor mostra os estados enviados pela API. Edição de conteúdo e emissão de
 certificados ainda precisam de escopo e implementação; a Home não promete emissão.
 
-Catálogo e área do aluno usam uma coluna no celular, duas a partir de640px e três
-a partir de1024px. Os cards mostram uma capa alternativa se a imagem falhar.
+Catálogo e área do aluno usam uma coluna no celular, duas a partir de 640 px e três
+a partir de 1024 px. Os cards mostram uma capa alternativa se a imagem falhar.
 No detalhe do curso, a matrícula aparece antes dos materiais no celular e ao lado
-deles no computador. Confira um módulo com mais de500px de conteúdo: todos os
+deles no computador. Confira um módulo com mais de 500 px de conteúdo: todos os
 materiais precisam permanecer acessíveis ao expandir; o módulo recolhido deve
 retirar seus controles da navegação por teclado. A matrícula confirma o resultado
 na área do aluno. Formulários de módulo, material e avaliação têm rótulos ligados
 aos campos; as setas do teclado mudam a alternativa correta dentro de cada questão.
+Ao trocar de página, a navegação volta ao topo. Alterar apenas a busca na mesma
+página conserva a posição de leitura.
