@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { logout } from "../utils/auth";
 
 export default function NavBar() {
@@ -13,6 +13,20 @@ export default function NavBar() {
 
     const [menuAberto, setMenuAberto] = useState(false);
     const [cursosAberto, setCursosAberto] = useState(false);
+    const navRef = useRef<HTMLElement>(null);
+    const cursosButtonRef = useRef<HTMLButtonElement>(null);
+    const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+    useEffect(() => {
+        function fecharFora(event: PointerEvent) {
+            if (navRef.current && !navRef.current.contains(event.target as Node)) {
+                setMenuAberto(false);
+                setCursosAberto(false);
+            }
+        }
+        document.addEventListener("pointerdown", fecharFora);
+        return () => document.removeEventListener("pointerdown", fecharFora);
+    }, []);
 
     const navigate = useNavigate();
 
@@ -40,6 +54,7 @@ export default function NavBar() {
     const podeCriar = user.tipoUsuario === 1 || user.tipoUsuario === 2;
     const professor = user.tipoUsuario === 2;
     const admin = user.tipoUsuario === 1;
+    const areaUsuario = admin ? "/pendentes" : professor ? "/meus-cursos" : "/area-candidato";
 
     // Navegação
     function navegar(rota: string) {
@@ -57,7 +72,13 @@ export default function NavBar() {
     }
 
     return (
-        <nav className="bg-gray-800 text-white shadow-lg">
+        <nav ref={navRef} className="bg-gray-800 text-white shadow-lg" onKeyDown={event => {
+            if (event.key === "Escape" && (menuAberto || cursosAberto)) {
+                (menuAberto ? menuButtonRef : cursosButtonRef).current?.focus();
+                setMenuAberto(false);
+                setCursosAberto(false);
+            }
+        }}>
 
             {/* BARRA PRINCIPAL */}
 
@@ -65,14 +86,15 @@ export default function NavBar() {
 
                 {/* LOGO */}
 
-                <h1 className="text-xl md:text-2xl font-bold">
+                <div className="shrink-0 text-xl md:text-2xl font-bold">
                     <button
                         onClick={() => navegar("/")}
+                        aria-label="Início da IC Learn Platform"
                         className="hover:cursor-pointer"
                     >
-                        <img src="https://i.imgur.com/iUVtxqI.png" alt="" className="size-20 w-auto" />
+                        <img src="/IC-LOGO2.png" alt="IC Learning Platform" className="h-14 w-auto object-contain md:h-20" />
                     </button>
-                </h1>
+                </div>
 
                 {/* MENU DESKTOP */}
 
@@ -80,9 +102,11 @@ export default function NavBar() {
 
                     {/* CURSOS */}
 
-                    <div className="relative group">
+                    <div className="relative">
 
-                        <button className="flex items-center gap-2 hover:text-gray-300 transition">
+                        <button ref={cursosButtonRef} type="button" onClick={() => setCursosAberto(!cursosAberto)}
+                            aria-expanded={cursosAberto} aria-controls="cursos-desktop"
+                            className="flex min-h-11 items-center gap-2 hover:text-gray-300 transition">
                             <i className="bi bi-book"></i>
                             Cursos
                             <i className="bi bi-chevron-down text-xs"></i>
@@ -90,7 +114,7 @@ export default function NavBar() {
 
                         {/* SUBMENU */}
 
-                        <div className="absolute left-0 mt-2 w-56 bg-gray-700 text-gray-300 rounded-lg shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
+                        <div id="cursos-desktop" className={`${cursosAberto ? "" : "hidden"} absolute left-0 mt-2 w-56 bg-gray-700 text-gray-100 rounded-lg shadow-lg z-50`}>
 
                             {/* TODOS OS CURSOS */}
 
@@ -201,7 +225,7 @@ export default function NavBar() {
                             </p>
 
                             <button
-                                onClick={() => navegar("/area-candidato")}
+                                onClick={() => navegar(areaUsuario)}
                                 className="font-bold text-sm md:text-lg hover:text-gray-300 hover:cursor-pointer"
                             >
                                 {user.nome}
@@ -232,9 +256,11 @@ export default function NavBar() {
                 {/* BOTÃO HAMBÚRGUER */}
 
                 <button
+                    ref={menuButtonRef}
                     onClick={() => setMenuAberto(!menuAberto)}
-                    className="md:hidden text-2xl hover:text-gray-300 transition"
-                    aria-label="Abrir menu"
+                    className="md:hidden min-h-11 min-w-11 text-2xl hover:text-gray-300 transition"
+                    aria-label={menuAberto ? "Fechar menu" : "Abrir menu"}
+                    aria-controls="navegacao-mobile"
                     aria-expanded={menuAberto}
                 >
                     <i className={menuAberto ? "bi bi-x-lg" : "bi bi-list"}></i>
@@ -246,12 +272,14 @@ export default function NavBar() {
 
             {menuAberto && (
 
-                <div className="md:hidden border-t border-gray-700 bg-gray-800">
+                <div id="navegacao-mobile" className="md:hidden border-t border-gray-700 bg-gray-800">
 
                     {/* CURSOS */}
 
                     <button
                         onClick={() => setCursosAberto(!cursosAberto)}
+                        aria-expanded={cursosAberto}
+                        aria-controls="cursos-mobile"
                         className="w-full flex justify-between items-center px-5 py-4 hover:bg-gray-700 transition"
                     >
 
@@ -268,7 +296,7 @@ export default function NavBar() {
 
                     {cursosAberto && (
 
-                        <div className="bg-gray-700">
+                        <div id="cursos-mobile" className="bg-gray-700">
 
                             {/* TODOS OS CURSOS */}
 
@@ -382,7 +410,7 @@ export default function NavBar() {
                                     </p>
 
                                     <button
-                                        onClick={() => navegar("/area-candidato")}
+                                        onClick={() => navegar(areaUsuario)}
                                         className="font-bold hover:text-gray-300"
                                     >
                                         {user.nome}

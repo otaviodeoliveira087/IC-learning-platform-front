@@ -41,14 +41,16 @@ export default function CriarCurso() {
         event: React.FormEvent<HTMLFormElement>
     ) => {
         event.preventDefault();
+        if (enviando) return;
+        setErro(null);
 
         if (!file) {
-            alert("Selecione uma imagem para a capa");
+            setErro("Selecione uma imagem para a capa.");
             return;
         }
 
         if (!conteudoModulo) {
-            alert("Selecione o arquivo do conteúdo do módulo");
+            setErro("Selecione o arquivo do conteúdo do módulo.");
             return;
         }
 
@@ -71,8 +73,7 @@ export default function CriarCurso() {
         setErro(null);
         try {
             await CreateCurso(formData);
-            alert("Proposta de curso enviada para aprovação!");
-            navigate("/meus-cursos");
+            navigate("/meus-cursos", { state: { message: "Proposta enviada para análise. Acompanhe a situação do curso abaixo." } });
         } catch (error) {
             const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
             setErro(typeof mensagem === "string" ? mensagem :
@@ -92,92 +93,99 @@ export default function CriarCurso() {
             <div className="min-h-screen flex items-center flex-col justify-center bg-gray-900 text-white">
 
 
-                <div className="bg-gray-800 p-8 rounded-xl w-11/12 ">
+                <div className="bg-gray-800 p-5 sm:p-8 rounded-xl w-11/12 ">
 
-                    <h2 className="text-2xl mb-6 font-bold text-center">
+                    <h1 className="text-2xl mb-6 font-bold text-center">
                         Nova Proposta de Curso
-                    </h2>
+                    </h1>
 
-                    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-                        <div className="grid grid-cols-2">
-                            <div className="flex flex-col gap-4 m-2">
+                    <form onSubmit={handleSubmit} aria-busy={enviando} className="flex flex-col gap-4">
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <div className="flex min-w-0 flex-col gap-4">
                                 <div className="flex flex-col gap-1">
                                     <label htmlFor="cur_titulo">Título do Curso</label>
                                     <input
                                         type="text"
                                         name="cur_titulo"
+                                        id="cur_titulo"
                                         placeholder="Título do Curso"
                                         value={form.cur_titulo}
                                         onChange={handleChange}
-                                        className="p-3 rounded-lg bg-gray-700 outline-none"
+                                        className="w-full min-w-0 p-3 rounded-lg bg-gray-700 outline-none"
                                         required
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                    <label htmlFor="">Upload Imagem capa</label>
+                                    <label htmlFor="cur_capa">Imagem de capa</label>
                                     <input
                                         type="file"
                                         accept="image/*"
+                                        id="cur_capa"
                                         onChange={handleFileChange}
-                                        className="p-3 rounded-lg bg-gray-700 outline-none"
+                                        className="w-full min-w-0 p-3 rounded-lg bg-gray-700 outline-none"
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                    <label htmlFor="cur_titulo">Descrição do Curso</label>
+                                    <label htmlFor="cur_descricao">Descrição do Curso</label>
                                     <input
                                         type="text"
                                         name="cur_descricao"
+                                        id="cur_descricao"
                                         placeholder="Descrição do Curso"
                                         value={form.cur_descricao}
                                         onChange={handleChange}
-                                        className="p-3 rounded-lg bg-gray-700 outline-none"
+                                        className="w-full min-w-0 p-3 rounded-lg bg-gray-700 outline-none"
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                    <label htmlFor="cur_titulo">Forma de avaliação</label>
+                                    <label htmlFor="cur_forma_avaliacao">Forma de avaliação</label>
                                     <input
                                         type="text"
                                         name="cur_forma_avaliacao"
+                                        id="cur_forma_avaliacao"
                                         placeholder="Forma de avaliação"
                                         value={form.cur_forma_avaliacao}
                                         onChange={handleChange}
-                                        className="p-3 rounded-lg bg-gray-700 outline-none"
+                                        className="w-full min-w-0 p-3 rounded-lg bg-gray-700 outline-none"
                                     />
                                 </div>
                             </div>
-                            <div className="flex flex-col gap-4 m-2">
+                            <div className="flex min-w-0 flex-col gap-4">
                                 <div className="flex flex-col gap-1">
-                                    <label htmlFor="cur_titulo">Público alvo</label>
+                                    <label htmlFor="cur_publico">Público alvo</label>
                                     <input
                                         type="text"
                                         name="cur_publico"
+                                        id="cur_publico"
                                         placeholder="Público alvo"
                                         value={form.cur_publico}
                                         onChange={handleChange}
-                                        className="p-3 rounded-lg bg-gray-700 outline-none"
+                                        className="w-full min-w-0 p-3 rounded-lg bg-gray-700 outline-none"
                                         required
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                    <label htmlFor="cur_titulo">Número de Módulos</label>
+                                    <label htmlFor="cur_n_modulos">Número de Módulos</label>
                                     <input
                                         type="text"
                                         name="cur_n_modulos"
+                                        id="cur_n_modulos"
                                         placeholder="Número de módulos"
                                         value={form.cur_n_modulos}
                                         onChange={handleChange}
-                                        className="p-3 rounded-lg bg-gray-700 outline-none"
+                                        className="w-full min-w-0 p-3 rounded-lg bg-gray-700 outline-none"
                                         required
                                     />
                                 </div>
                                 <div className="flex flex-col gap-1">
-                                    <label>Conteúdo do módulo</label>
+                                    <label htmlFor="conteudo_modulo">Conteúdo do módulo</label>
 
                                     <input
                                         type="file"
                                         accept=".pdf,.doc,.docx,.ppt,.pptx,.zip,.rar,.mp4"
+                                        id="conteudo_modulo"
                                         onChange={handleConteudoChange}
-                                        className="p-3 rounded-lg bg-gray-700 outline-none"
+                                        className="w-full min-w-0 p-3 rounded-lg bg-gray-700 outline-none"
                                     />
                                 </div>
                             </div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import NavBar from "../components/NavBar";
 import { GetCursosPorUsuario } from "../service/cursoService";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { buscaAlunosProfessor } from "../service/matriulaService";
 
 type Curso = {
@@ -9,9 +9,22 @@ type Curso = {
     cur_titulo: string;
     cur_descricao: string;
     cur_capa_url: string;
+    cur_status: string;
 };
 
+function SituacaoCurso({ status }: { status: string }) {
+    const situacoes: Record<string, { texto: string; cor: string }> = {
+        ATIVO: { texto: "Aprovado", cor: "border-emerald-700 bg-emerald-950/40 text-emerald-200" },
+        PENDENTE: { texto: "Aguardando aprovação", cor: "border-amber-700 bg-amber-950/40 text-amber-200" },
+        REJEITADO: { texto: "Não aprovado", cor: "border-red-800 bg-red-950/40 text-red-200" },
+    };
+    const situacao = situacoes[status] ?? { texto: "Situação indisponível", cor: "border-gray-600 text-gray-300" };
+    return <span className={`mb-3 inline-block rounded-full border px-3 py-1 text-xs font-medium ${situacao.cor}`}>{situacao.texto}</span>;
+}
+
 export default function MeusCursos() {
+    const location = useLocation();
+    const mensagemSucesso = typeof location.state?.message === "string" ? location.state.message : null;
 
     const navigate =
         useNavigate();
@@ -113,6 +126,7 @@ export default function MeusCursos() {
 
             <div className="max-w-7xl mx-auto p-6">
 
+                {mensagemSucesso && <p role="status" className="mb-6 rounded-xl border border-emerald-700 bg-emerald-950/40 p-4 text-emerald-200">{mensagemSucesso}</p>}
                 {/* Header */}
                 <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 mb-8">
 
@@ -125,7 +139,7 @@ export default function MeusCursos() {
                                 Meus Cursos
                             </h1>
 
-                            <p className="text-gray-500 mt-2">
+                            <p className="text-gray-400 mt-2">
                                 Gerencie os cursos
                                 criados por você
                             </p>
@@ -152,7 +166,7 @@ export default function MeusCursos() {
 
                     <div className="bg-gray-900 p-6 rounded-2xl shadow">
 
-                        <h2 className="text-gray-500 text-sm">
+                        <h2 className="text-gray-400 text-sm">
                             Total de Cursos
                         </h2>
 
@@ -164,7 +178,7 @@ export default function MeusCursos() {
 
                     <div className="bg-gray-900 p-6 rounded-2xl shadow">
 
-                        <h2 className="text-gray-500 text-sm">
+                        <h2 className="text-gray-400 text-sm">
                             Total de Matrículas
                         </h2>
 
@@ -189,11 +203,12 @@ export default function MeusCursos() {
 
                     <div className="relative">
 
-                        <i className="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                        <i className="bi bi-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
 
                         <input
                             type="text"
                             placeholder="Buscar curso..."
+                            aria-label="Buscar entre meus cursos"
                             value={search}
                             onChange={(e) =>
                                 setSearch(
@@ -214,20 +229,18 @@ export default function MeusCursos() {
                         <i className="bi bi-journal-x text-6xl text-gray-600"></i>
 
                         <h2 className="text-2xl font-bold mt-5">
-                            Nenhum curso encontrado
+                            {cursos.length === 0 ? "Você ainda não tem cursos" : "Nenhum resultado para sua busca"}
                         </h2>
 
-                        <p className="text-gray-500 mt-2">
-                            Você ainda não criou
-                            cursos ou sua busca
-                            não encontrou resultados.
+                        <p className="text-gray-400 mt-2">
+                            {cursos.length === 0 ? "Use Novo Curso para enviar sua primeira proposta." : "Tente buscar por outro título."}
                         </p>
 
                     </div>
 
                 ) : (
 
-                    <div className="grid grid-cols-4 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
                         {cursosFiltrados.map(
                             (curso) => (
@@ -249,20 +262,22 @@ export default function MeusCursos() {
                                         className="w-full h-52 object-cover"
                                     />
 
-                                    <div className="p-5">
+                                    <div className="min-w-0 p-5">
+                                        <SituacaoCurso status={curso.cur_status} />
 
-                                        <h2 className="text-xl font-bold">
+                                        <h2 className="break-words text-xl font-bold">
                                             {
                                                 curso.cur_titulo
                                             }
                                         </h2>
 
-                                        <p className="text-gray-500 mt-2 text-sm line-clamp-3">
+                                        <p className="text-gray-400 mt-2 text-sm line-clamp-3">
                                             {
                                                 curso.cur_descricao
                                             }
                                         </p>
 
+                                        {curso.cur_status !== "ATIVO" && <p className="mt-3 text-sm text-gray-400">Este curso ainda não aparece no catálogo.</p>}
                                         <div className="flex gap-3 mt-5">
 
                                             <button
@@ -276,11 +291,6 @@ export default function MeusCursos() {
                                                 Ver Curso
                                             </button>
 
-                                            <button
-                                                className="px-4 bg-gray-800 hover:bg-gray-700 transition rounded-xl"
-                                            >
-                                                <i className="bi bi-pencil"></i>
-                                            </button>
 
                                         </div>
 

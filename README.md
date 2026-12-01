@@ -33,3 +33,13 @@ resposta antiga apos novo login, erros 403/500 e requisicao sem token.
 Uma resposta 401 de uma sessao atual encerra esse login e leva a tela de entrada
 com aviso em portugues. Uma senha errada no login nao dispara esse encerramento.
 O workflow executa essa verificacao junto com lint e build.
+
+## Conferir a usabilidade
+
+Confira as telas em 375px e em desktop. Os cadastros de aluno/professor retornam
+para o login com uma mensagem; o professor depende de aprovação. A proposta de
+curso retorna para Meus Cursos com confirmação e situação da análise. Erros ficam
+na própria página e o botão informa quando o envio está em andamento.
+O menu Cursos abre por clique, permite Tab/Enter e fecha com Escape. A lista do
+professor mostra os estados enviados pela API. Edição de conteúdo e emissão de
+certificados ainda precisam de escopo e implementação; a Home não promete emissão.

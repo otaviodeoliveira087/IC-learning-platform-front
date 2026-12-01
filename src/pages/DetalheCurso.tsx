@@ -412,7 +412,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                                 </h3>
 
                                                 <p className="text-sm text-gray-400">
-                                                    {modulo.materais?.length || 0} conteúdos
+                                                    {modulo.materais?.length || 0} {modulo.materais?.length === 1 ? "conteúdo" : "conteúdos"}
                                                 </p>
                                             </div>
 
