@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 import NavBar from "../components/NavBar";
 
@@ -30,6 +31,14 @@ export default function CriarMaterial() {
     const [modulos, setModulos] =
         useState<Modulo[]>([]);
 
+    const [loadingCursos, setLoadingCursos] = useState(true);
+    const [erroCursos, setErroCursos] = useState<string | null>(null);
+    const [erroModulos, setErroModulos] = useState<string | null>(null);
+    const [erroCriacao, setErroCriacao] = useState<string | null>(null);
+    const [salvando, setSalvando] = useState(false);
+    const buscaCursos = useRef(0);
+    const buscaModulos = useRef(0);
+
     const [loadingModulos,
         setLoadingModulos] =
         useState(false);
@@ -43,58 +52,55 @@ export default function CriarMaterial() {
             tim_id: 1,
         });
 
-    useEffect(() => {
-
-        async function fetchCursos() {
-
-            const data =
-                await GetCursosPorUsuario();
-
-            setCursos(data);
+    async function carregarCursos() {
+        const busca = ++buscaCursos.current;
+        try {
+            setLoadingCursos(true);
+            setErroCursos(null);
+            const data = await GetCursosPorUsuario();
+            if (busca === buscaCursos.current) setCursos(data);
+        } catch (error) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            if (busca === buscaCursos.current) {
+                setErroCursos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar seus cursos.");
+            }
+        } finally {
+            if (busca === buscaCursos.current) setLoadingCursos(false);
         }
+    }
 
-        fetchCursos();
-
+    useEffect(() => {
+        const busca = ++buscaCursos.current;
+        void GetCursosPorUsuario()
+            .then(data => { if (busca === buscaCursos.current) setCursos(data); })
+            .catch(error => {
+                const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+                if (busca === buscaCursos.current) {
+                    setErroCursos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar seus cursos.");
+                }
+            })
+            .finally(() => { if (busca === buscaCursos.current) setLoadingCursos(false); });
+        return () => { buscaCursos.current += 1; buscaModulos.current += 1; };
     }, []);
 
-    useEffect(() => {
-
-        async function fetchModulos() {
-
-            if (!form.curso_id) {
-
-                setModulos([]);
-
-                return;
+    async function carregarModulos(cursoId: number) {
+        const busca = ++buscaModulos.current;
+        try {
+            setLoadingModulos(true);
+            setErroModulos(null);
+            setModulos([]);
+            const data = await GetModuloByCurso(cursoId);
+            if (!Array.isArray(data)) throw new Error("Resposta inválida ao buscar módulos");
+            if (busca === buscaModulos.current) setModulos(data);
+        } catch (error) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            if (busca === buscaModulos.current) {
+                setErroModulos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar os módulos.");
             }
-
-            try {
-
-                setLoadingModulos(true);
-
-                const data =
-                    await GetModuloByCurso(
-                        Number(form.curso_id)
-                    );
-
-                setModulos(data);
-
-            } catch (error) {
-
-                console.error(
-                    "Erro ao carregar módulos",
-                    error
-                );
-
-            } finally {
-
-                setLoadingModulos(false);
-            }
+        } finally {
+            if (busca === buscaModulos.current) setLoadingModulos(false);
         }
-
-        fetchModulos();
-
-    }, [form.curso_id]);
+    }
 
     function handleChange(
         e: React.ChangeEvent<
@@ -114,15 +120,19 @@ export default function CriarMaterial() {
                 ? { mod_id: "" }
                 : {}),
         }));
+        if (name === "curso_id") {
+            buscaModulos.current += 1;
+            setModulos([]);
+            setErroModulos(null);
+            setLoadingModulos(false);
+            if (value) void carregarModulos(Number(value));
+        }
     }
 
     function handleFile(
         e: React.ChangeEvent<HTMLInputElement>
     ) {
-
-        if (e.target.files?.[0]) {
-            setFile(e.target.files[0]);
-        }
+        setFile(e.target.files?.[0] ?? null);
     }
 
     async function handleSubmit(
@@ -132,16 +142,19 @@ export default function CriarMaterial() {
         e.preventDefault();
 
         if (!file) {
-            alert("Selecione um arquivo");
+            setErroCriacao("Selecione um arquivo.");
             return;
         }
 
         if (!form.mod_id) {
-            alert("Selecione um módulo");
+            setErroCriacao("Selecione um módulo.");
             return;
         }
 
         try {
+
+            setSalvando(true);
+            setErroCriacao(null);
 
             const formData =
                 new FormData();
@@ -175,19 +188,13 @@ export default function CriarMaterial() {
                 formData
             );
 
-            alert(
-                "Material criado com sucesso!"
-            );
-
             navigate("/cursos");
 
         } catch (error) {
-
-            console.error(error);
-
-            alert(
-                "Erro ao criar material"
-            );
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setErroCriacao(typeof mensagem === "string" ? mensagem : "Não foi possível criar o material. Tente novamente.");
+        } finally {
+            setSalvando(false);
         }
     }
 
@@ -196,13 +203,37 @@ export default function CriarMaterial() {
 
             <NavBar />
 
-            <div className="max-w-2xl mx-auto py-12 px-6">
+            <div className="max-w-2xl mx-auto py-8 px-4 sm:py-12 sm:px-6">
 
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-8">
 
                     <h1 className="text-3xl font-bold mb-8">
                         Novo Material
                     </h1>
+
+                    {erroCursos && (
+                        <div role="alert" className="mb-5 rounded-xl border border-red-800 bg-red-900/20 p-4">
+                            <p>{erroCursos}</p>
+                            <button type="button" onClick={carregarCursos} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 font-semibold">
+                                Tentar novamente
+                            </button>
+                        </div>
+                    )}
+                    {!loadingCursos && !erroCursos && cursos.length === 0 && (
+                        <p role="status" className="mb-5 text-gray-300">Você ainda não tem cursos disponíveis para criar um material.</p>
+                    )}
+                    {erroModulos && form.curso_id && (
+                        <div role="alert" className="mb-5 rounded-xl border border-red-800 bg-red-900/20 p-4">
+                            <p>{erroModulos}</p>
+                            <button type="button" onClick={() => carregarModulos(Number(form.curso_id))} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 font-semibold">
+                                Tentar buscar módulos
+                            </button>
+                        </div>
+                    )}
+                    {!loadingModulos && !erroModulos && form.curso_id && modulos.length === 0 && (
+                        <p role="status" className="mb-5 text-gray-300">Este curso ainda não tem módulos. Crie um módulo antes de adicionar material.</p>
+                    )}
+                    {erroCriacao && <p role="alert" className="mb-5 rounded-xl border border-red-800 bg-red-900/20 p-4">{erroCriacao}</p>}
 
                     <form
                         onSubmit={handleSubmit}
@@ -211,19 +242,20 @@ export default function CriarMaterial() {
 
                         {/* CURSO */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-curso_id" className="block mb-2 text-gray-400">
                                 Curso
                             </label>
 
-                            <select
+                            <select id="criarmaterial-curso_id"
                                 name="curso_id"
                                 value={form.curso_id}
                                 onChange={handleChange}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                disabled={loadingCursos || !!erroCursos || cursos.length === 0 || salvando}
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                                 required
                             >
                                 <option value="">
-                                    Selecione um curso
+                                    {loadingCursos ? "Carregando cursos..." : "Selecione um curso"}
                                 </option>
 
                                 {cursos.map((curso) => (
@@ -239,15 +271,15 @@ export default function CriarMaterial() {
 
                         {/* MÓDULO */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-mod_id" className="block mb-2 text-gray-400">
                                 Módulo
                             </label>
 
-                            <select
+                            <select id="criarmaterial-mod_id"
                                 name="mod_id"
                                 value={form.mod_id}
                                 onChange={handleChange}
-                                disabled={!form.curso_id}
+                                disabled={!form.curso_id || loadingModulos || !!erroModulos || modulos.length === 0 || salvando}
                                 className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700 disabled:opacity-50"
                                 required
                             >
@@ -270,14 +302,15 @@ export default function CriarMaterial() {
 
                         {/* TIPO */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-tim_id" className="block mb-2 text-gray-400">
                                 Tipo de material
                             </label>
-                            <select
+                            <select id="criarmaterial-tim_id"
                                 name="tim_id"
                                 value={form.tim_id}
                                 onChange={handleChange}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                disabled={salvando}
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                             >
                                 <option value={1}>
                                     Vídeo
@@ -293,32 +326,36 @@ export default function CriarMaterial() {
 
                         {/* TÍTULO */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-mat_titulo" className="block mb-2 text-gray-400">
                                 Título do material
                             </label>
-                            <input
+                            <input id="criarmaterial-mat_titulo"
                                 type="text"
                                 name="mat_titulo"
                                 placeholder="Título do material"
                                 value={form.mat_titulo}
                                 onChange={handleChange}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                disabled={salvando}
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                                 required
                             />
                         </div>
 
                         {/* ORDEM */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-mat_ordem" className="block mb-2 text-gray-400">
                                 Ordem do conteúdo
                             </label>
-                            <input
+                            <input id="criarmaterial-mat_ordem"
                                 type="number"
                                 name="mat_ordem"
                                 placeholder="Ordem"
                                 value={form.mat_ordem}
                                 onChange={handleChange}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                disabled={salvando}
+                                min={1}
+                                required
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                             />
                         </div>
 
@@ -326,22 +363,25 @@ export default function CriarMaterial() {
 
                         {/* FILE */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="material-arquivo" className="block mb-2 text-gray-400">
                                 Arquivo
                             </label>
                             <input
+                                id="material-arquivo"
                                 type="file"
                                 onChange={handleFile}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                disabled={salvando}
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                                 required
                             />
                         </div>
 
                         <button
                             type="submit"
-                            className="w-full bg-green-600 hover:bg-green-700 transition py-4 rounded-xl font-semibold"
+                            disabled={loadingCursos || !!erroCursos || !form.curso_id || loadingModulos || !!erroModulos || modulos.length === 0 || salvando}
+                            className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 transition py-4 rounded-xl font-semibold"
                         >
-                            Criar Material
+                            {salvando ? "Enviando..." : "Criar Material"}
                         </button>
                     </form>
                 </div>

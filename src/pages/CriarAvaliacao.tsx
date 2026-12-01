@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 import NavBar from "../components/NavBar";
 
 import { GetCursosPorUsuario } from "../service/cursoService";
 import { GetModuloByCurso } from "../service/moduloService";
 import { CreateAvaliacao } from "../service/avaliacaoService";
-// import { CreateAvaliacao } from "../service/avaliacaoService";
 
 interface Curso {
     cur_id: number;
@@ -34,7 +34,14 @@ export default function CriarAvaliacao() {
 
     const [cursos, setCursos] = useState<Curso[]>([]);
     const [modulos, setModulos] = useState<Modulo[]>([]);
+    const [loadingCursos, setLoadingCursos] = useState(true);
     const [loadingModulos, setLoadingModulos] = useState(false);
+    const [erroCursos, setErroCursos] = useState<string | null>(null);
+    const [erroModulos, setErroModulos] = useState<string | null>(null);
+    const [erroFormulario, setErroFormulario] = useState<string | null>(null);
+    const [salvando, setSalvando] = useState(false);
+    const buscaCursos = useRef(0);
+    const buscaModulos = useRef(0);
 
     const [form, setForm] = useState({
         curso_id: "",
@@ -56,46 +63,55 @@ export default function CriarAvaliacao() {
             ]
         }))
     );
-    useEffect(() => {
-
-        async function carregarCursos() {
-
-            const data =
-                await GetCursosPorUsuario();
-
-            setCursos(data);
+    async function carregarCursos() {
+        const busca = ++buscaCursos.current;
+        try {
+            setLoadingCursos(true);
+            setErroCursos(null);
+            const data = await GetCursosPorUsuario();
+            if (busca === buscaCursos.current) setCursos(data);
+        } catch (error) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            if (busca === buscaCursos.current) {
+                setErroCursos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar seus cursos.");
+            }
+        } finally {
+            if (busca === buscaCursos.current) setLoadingCursos(false);
         }
+    }
 
-        carregarCursos();
-
+    useEffect(() => {
+        const busca = ++buscaCursos.current;
+        void GetCursosPorUsuario()
+            .then(data => { if (busca === buscaCursos.current) setCursos(data); })
+            .catch(error => {
+                const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+                if (busca === buscaCursos.current) {
+                    setErroCursos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar seus cursos.");
+                }
+            })
+            .finally(() => { if (busca === buscaCursos.current) setLoadingCursos(false); });
+        return () => { buscaCursos.current += 1; buscaModulos.current += 1; };
     }, []);
 
-    useEffect(() => {
-
-        async function carregarModulos() {
-
-            if (!form.curso_id) {
-
-                setModulos([]);
-
-                return;
-            }
-
+    async function carregarModulos(cursoId: number) {
+        const busca = ++buscaModulos.current;
+        try {
             setLoadingModulos(true);
-
-            const data =
-                await GetModuloByCurso(
-                    Number(form.curso_id)
-                );
-
-            setModulos(data);
-
-            setLoadingModulos(false);
+            setErroModulos(null);
+            setModulos([]);
+            const data = await GetModuloByCurso(cursoId);
+            if (!Array.isArray(data)) throw new Error("Resposta inválida ao buscar módulos");
+            if (busca === buscaModulos.current) setModulos(data);
+        } catch (error) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            if (busca === buscaModulos.current) {
+                setErroModulos(typeof mensagem === "string" ? mensagem : "Não foi possível carregar os módulos.");
+            }
+        } finally {
+            if (busca === buscaModulos.current) setLoadingModulos(false);
         }
-
-        carregarModulos();
-
-    }, [form.curso_id]);
+    }
 
     function handleChange(
         e: React.ChangeEvent<
@@ -113,6 +129,13 @@ export default function CriarAvaliacao() {
                 ? { mod_id: "" }
                 : {})
         }));
+        if (name === "curso_id") {
+            buscaModulos.current += 1;
+            setModulos([]);
+            setErroModulos(null);
+            setLoadingModulos(false);
+            if (value) void carregarModulos(Number(value));
+        }
     }
 
     function alterarQuestao(
@@ -160,20 +183,21 @@ export default function CriarAvaliacao() {
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
+        setErroFormulario(null);
 
         // Validar dados principais
         if (!form.curso_id || !form.mod_id) {
-            alert("Selecione um curso e um módulo.");
+            setErroFormulario("Selecione um curso e um módulo.");
             return;
         }
 
         if (!form.ava_titulo.trim()) {
-            alert("Informe o título da avaliação.");
+            setErroFormulario("Informe o título da avaliação.");
             return;
         }
 
-        if (!form.ava_tempo_limite || Number(form.ava_tempo_limite) <= 0) {
-            alert("Informe um tempo limite válido.");
+        if (!Number.isSafeInteger(Number(form.ava_tempo_limite)) || Number(form.ava_tempo_limite) < 1) {
+            setErroFormulario("Informe um tempo limite em minutos inteiros, maior que zero.");
             return;
         }
 
@@ -184,7 +208,7 @@ export default function CriarAvaliacao() {
         );
 
         if (questoesPreenchidas.length === 0) {
-            alert("Adicione pelo menos uma questão.");
+            setErroFormulario("Adicione pelo menos uma questão.");
             return;
         }
 
@@ -193,19 +217,19 @@ export default function CriarAvaliacao() {
             const questao = questoesPreenchidas[i];
 
             if (!questao.texto.trim()) {
-                alert(`A questão ${i + 1} não possui enunciado.`);
+                setErroFormulario(`A questão ${i + 1} não possui enunciado.`);
                 return;
             }
 
             if (questao.alternativas.some(a => !a.texto.trim())) {
-                alert(`Preencha todas as alternativas da questão ${i + 1}.`);
+                setErroFormulario(`Preencha todas as alternativas da questão ${i + 1}.`);
                 return;
             }
 
             const corretas = questao.alternativas.filter(a => a.correta);
 
             if (corretas.length !== 1) {
-                alert(`A questão ${i + 1} precisa ter exatamente uma alternativa correta.`);
+                setErroFormulario(`A questão ${i + 1} precisa ter exatamente uma alternativa correta.`);
                 return;
             }
         }
@@ -221,24 +245,17 @@ export default function CriarAvaliacao() {
         };
 
         try {
-            console.log("JSON ENVIADO:", dados);
-
+            setSalvando(true);
             await CreateAvaliacao(dados);
-
-            alert("Avaliação criada com sucesso.");
 
             navigate("/cursos");
 
-        } catch (error: any) {
-            console.error(
-                "Erro ao criar avaliação:",
-                error.response?.data || error
-            );
-
-            alert(
-                error.response?.data?.message ||
-                "Não foi possível criar a avaliação."
-            );
+        } catch (error: unknown) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setErroFormulario(typeof mensagem === "string" ? mensagem :
+                Array.isArray(mensagem) ? mensagem.join(" ") : "Não foi possível criar a avaliação. Tente novamente.");
+        } finally {
+            setSalvando(false);
         }
     }
 
@@ -248,9 +265,9 @@ export default function CriarAvaliacao() {
 
             <NavBar />
 
-            <div className="max-w-5xl mx-auto py-10 px-6">
+            <div className="max-w-5xl mx-auto py-8 px-4 sm:py-10 sm:px-6">
 
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-8">
 
                     <h1 className="text-3xl font-bold mb-8">
 
@@ -258,23 +275,47 @@ export default function CriarAvaliacao() {
 
                     </h1>
 
+                    {erroCursos && (
+                        <div role="alert" className="mb-5 rounded-xl border border-red-800 bg-red-900/20 p-4">
+                            <p>{erroCursos}</p>
+                            <button type="button" onClick={carregarCursos} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 font-semibold">
+                                Tentar novamente
+                            </button>
+                        </div>
+                    )}
+                    {!loadingCursos && !erroCursos && cursos.length === 0 && (
+                        <p role="status" className="mb-5 text-gray-300">Você ainda não tem cursos disponíveis para criar uma avaliação.</p>
+                    )}
+                    {erroModulos && form.curso_id && (
+                        <div role="alert" className="mb-5 rounded-xl border border-red-800 bg-red-900/20 p-4">
+                            <p>{erroModulos}</p>
+                            <button type="button" onClick={() => carregarModulos(Number(form.curso_id))} className="mt-3 rounded-lg bg-blue-600 px-4 py-2 font-semibold">
+                                Tentar buscar módulos
+                            </button>
+                        </div>
+                    )}
+                    {!loadingModulos && !erroModulos && form.curso_id && modulos.length === 0 && (
+                        <p role="status" className="mb-5 text-gray-300">Este curso ainda não tem módulos. Crie um módulo antes de adicionar uma avaliação.</p>
+                    )}
+
                     <form
                         onSubmit={handleSubmit}
                         className="space-y-6"
                     >
 
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criaravaliacao-curso_id" className="block mb-2 text-gray-400">
                                 Curso
                             </label>
-                            <select
+                            <select id="criaravaliacao-curso_id"
                                 name="curso_id"
                                 value={form.curso_id}
                                 onChange={handleChange}
+                                disabled={loadingCursos || !!erroCursos || cursos.length === 0 || salvando}
                                 className="w-full p-4 rounded-xl bg-gray-800"
                             >
                                 <option value="">
-                                    Curso
+                                    {loadingCursos ? "Carregando cursos..." : "Selecione um curso"}
                                 </option>
                                 {cursos.map(c => (
                                     <option
@@ -288,14 +329,14 @@ export default function CriarAvaliacao() {
                         </div>
 
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criaravaliacao-mod_id" className="block mb-2 text-gray-400">
                                 Módulo
                             </label>
-                            <select
+                            <select id="criaravaliacao-mod_id"
                                 name="mod_id"
                                 value={form.mod_id}
                                 onChange={handleChange}
-                                disabled={!form.curso_id || loadingModulos}
+                                disabled={!form.curso_id || loadingModulos || !!erroModulos || modulos.length === 0 || salvando}
                                 className="w-full p-4 rounded-xl bg-gray-800"
                             >
                                 <option value="">
@@ -316,10 +357,10 @@ export default function CriarAvaliacao() {
                         </div>
 
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criaravaliacao-ava_titulo" className="block mb-2 text-gray-400">
                                 Título da avaliação
                             </label>
-                            <input
+                            <input id="criaravaliacao-ava_titulo"
                                 name="ava_titulo"
                                 value={form.ava_titulo}
                                 onChange={handleChange}
@@ -329,11 +370,14 @@ export default function CriarAvaliacao() {
                         </div>
 
                         <div>
-                            <label className="block mb-2 text-gray-400">
-                                Tempo limite para responder (em minutos)
+                            <label htmlFor="criaravaliacao-ava_tempo_limite" className="block mb-2 text-gray-400">
+                                Tempo por questão (em minutos)
                             </label>
-                            <input
+                            <input id="criaravaliacao-ava_tempo_limite"
                                 name="ava_tempo_limite"
+                                type="number"
+                                min={1}
+                                step={1}
                                 value={form.ava_tempo_limite}
                                 onChange={handleChange}
                                 placeholder="Tempo limite questões (minutos)"
@@ -347,7 +391,7 @@ export default function CriarAvaliacao() {
 
                                 <div
                                     key={i}
-                                    className="bg-gray-800 rounded-xl p-6 border border-gray-700"
+                                    className="min-w-0 bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700"
                                 >
 
                                     <h2 className="font-bold mb-4">
@@ -356,10 +400,11 @@ export default function CriarAvaliacao() {
 
                                     </h2>
 
-                                    <label className="block mb-2 text-gray-400">
+                                    <label htmlFor={`questao-${i}`} className="block mb-2 text-gray-400">
                                         Digite a pergunta
                                     </label>
                                     <textarea
+                                        id={`questao-${i}`}
                                         value={q.texto}
                                         maxLength={1000}
                                         onChange={(e) =>
@@ -385,6 +430,9 @@ export default function CriarAvaliacao() {
 
                                             <input
                                                 type="radio"
+                                                name={`correta-questao-${i}`}
+                                                aria-label={`Marcar alternativa ${String.fromCharCode(65 + j)} como correta na questão ${i + 1}`}
+                                                className="h-5 w-5 shrink-0 accent-blue-500"
                                                 checked={a.correta}
                                                 onChange={() =>
                                                     definirCorreta(i, j)
@@ -393,6 +441,7 @@ export default function CriarAvaliacao() {
 
                                             <input
                                                 type="text"
+                                                aria-label={`Alternativa ${String.fromCharCode(65 + j)} da questão ${i + 1}`}
                                                 value={a.texto}
                                                 onChange={(e) =>
                                                     alterarAlternativa(
@@ -402,7 +451,7 @@ export default function CriarAvaliacao() {
                                                     )
                                                 }
                                                 placeholder={`Alternativa ${String.fromCharCode(65 + j)}`}
-                                                className="flex-1 p-3 rounded-lg bg-gray-900"
+                                                className="min-w-0 w-full flex-1 p-3 rounded-lg bg-gray-900"
                                             />
 
                                         </div>
@@ -415,11 +464,15 @@ export default function CriarAvaliacao() {
 
                         </div>
 
+                        {erroFormulario && <p role="alert" className="rounded-xl border border-red-800 bg-red-900/20 p-4">{erroFormulario}</p>}
+
                         <button
-                            className="w-full bg-green-600 hover:bg-green-700 py-4 rounded-xl font-semibold"
+                            type="submit"
+                            disabled={loadingCursos || !!erroCursos || !form.curso_id || loadingModulos || !!erroModulos || modulos.length === 0 || salvando}
+                            className="w-full bg-green-600 hover:bg-green-700 disabled:opacity-50 py-4 rounded-xl font-semibold"
                         >
 
-                            Criar Avaliação
+                            {salvando ? "Criando..." : "Criar Avaliação"}
 
                         </button>
 

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "react-router-dom"
 import { usuarioService } from "../service/usuarioService";
+import axios from "axios";
 
 export default function Register() {
   const [form, setForm] = useState({
@@ -12,6 +13,8 @@ export default function Register() {
   });
 
   const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
 
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -24,46 +27,48 @@ export default function Register() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (enviando) return;
+    setEnviando(true);
+    setErro(null);
 
     try {
-      const response = await usuarioService.createUser(form);
+      await usuarioService.createUser(form);
+      navigate("/login", { state: { message: "Conta de aluno criada. Entre para começar a estudar." } });
 
-      alert(response.message || "Usuário criado com sucesso");
-
-      navigate("/login");
-
-    } catch (error: any) {
-      console.error(error);
-
-      if (error.response?.data?.message) {
-        alert(error.response.data.message);
-      } else {
-        alert("Erro ao cadastrar usuário");
-      }
+    } catch (error: unknown) {
+      const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+      const texto = typeof mensagem === "string" ? mensagem :
+        Array.isArray(mensagem) ? mensagem.filter((item: unknown): item is string => typeof item === "string").join(" ") : "";
+      setErro(texto || "Não foi possível criar sua conta. Tente novamente.");
+    } finally {
+      setEnviando(false);
     }
   };
 
   return (
     <>
-      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-900 text-white">
-        <h1 className="mb-5"><strong>
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-900 text-white px-4 py-8">
+        <p className="mb-5"><strong>
           <Link to="/" className="text-blue-400">
             IC Learn Platform
           </Link>
-        </strong></h1>
-        <div className="bg-gray-800 p-8 rounded-xl w-full max-w-md">
-          <h2 className="text-2xl font-bold mb-6 text-center">
+        </strong></p>
+        <div className="bg-gray-800 p-5 sm:p-8 rounded-xl w-full max-w-md">
+          <h1 className="text-2xl font-bold mb-6 text-center">
             Criar conta Aluno
-          </h2>
+          </h1>
 
-          <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {erro && <p role="alert" className="mb-4 rounded-lg border border-red-800 bg-red-950/40 p-3 text-red-200">{erro}</p>}
+          <form onSubmit={handleSubmit} aria-busy={enviando} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
 
-              <label htmlFor="usu_email">Nome</label>
+              <label htmlFor="usu_nome">Nome</label>
 
               <input
                 type="text"
                 name="usu_nome"
+                id="usu_nome"
+                autoComplete="name"
                 placeholder="Nome"
                 value={form.usu_nome}
                 onChange={handleChange}
@@ -77,6 +82,8 @@ export default function Register() {
               <input
                 type="email"
                 name="usu_email"
+                id="usu_email"
+                autoComplete="email"
                 placeholder="Email"
                 value={form.usu_email}
                 onChange={handleChange}
@@ -94,6 +101,7 @@ export default function Register() {
                   type={mostrarSenha ? "text" : "password"}
                   name="usu_senha"
                   id="usu_senha"
+                  autoComplete="new-password"
                   placeholder="Senha"
                   value={form.usu_senha}
                   onChange={handleChange}
@@ -148,9 +156,10 @@ export default function Register() {
 
             <button
               type="submit"
-              className="bg-blue-600 p-3 rounded-lg hover:bg-blue-700"
+              disabled={enviando}
+              className="bg-blue-600 p-3 rounded-lg hover:bg-blue-700 disabled:opacity-60"
             >
-              Cadastrar
+              {enviando ? "Criando conta..." : "Cadastrar"}
             </button>
           </form>
 

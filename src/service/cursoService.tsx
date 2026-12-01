@@ -8,6 +8,10 @@ export const GetCursos =
                 "/curso/all"
             );
 
+        if (!Array.isArray(response.data)) {
+            throw new Error("A API não retornou uma lista de cursos");
+        }
+
         return response.data;
     };
 
@@ -19,16 +23,9 @@ export const GetCursosPorUsuario =
                 "/curso/por-usuario/me"
             );
 
-        return response.data;
-    };
-
-export const GetMeusCursos =
-    async () => {
-
-        const response =
-            await api.get(
-                "/curso/meus-cursos"
-            );
+        if (!Array.isArray(response.data)) {
+            throw new Error("A API não retornou os cursos do professor");
+        }
 
         return response.data;
     };
@@ -98,7 +95,7 @@ export const BuscaCursoPorTitulo = async (titulo: string) => {
 
     const response =
         await api.get(
-            `/curso/cursos/${titulo}`
+            `/curso/titulo/${encodeURIComponent(titulo)}`
         );
 
     return response.data;

@@ -20,30 +20,19 @@ export const BuscarMatriculaCurso = async (
     usu_id: number,
     cur_id: number
 ) => {
-    try {
-        const response = await api.get(
-            `/matricula/usuario/${usu_id}/curso/${cur_id}`
-        );
+    const response = await api.get(
+        `/matricula/usuario/${usu_id}/curso/${cur_id}`
+    );
 
-        return response.data;
-    } catch (error) {
-        console.error(error);
-        return null;
-    }
+    return response.data;
 };
 
 export const buscaAlunosProfessor =
     async () => {
-        try {
-
-            const response = await api.get(`/matricula/professor/alunos`);
-
-            return response.data;
-
-        } catch (error) {
-
-            console.error(error);
-
-            return { qtdAlunos: 0, };
+        const response = await api.get(`/matricula/professor/alunos`);
+        if (typeof response.data?.totalAlunos !== "number") {
+            throw new Error("Contagem de matrículas inválida");
         }
+
+        return response.data as { totalAlunos: number };
     };
