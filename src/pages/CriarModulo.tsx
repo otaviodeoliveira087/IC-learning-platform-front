@@ -111,9 +111,9 @@ export default function CriarModulo() {
 
             <NavBar />
 
-            <div className="max-w-2xl mx-auto py-12 px-6">
+            <div className="max-w-2xl mx-auto py-8 px-4 sm:py-12 sm:px-6">
 
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-8">
 
                     <h1 className="text-3xl font-bold mb-8">
                         Criar Módulo
@@ -140,11 +140,11 @@ export default function CriarModulo() {
                         {/* Curso */}
                         <div>
 
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmodulo-cur_id" className="block mb-2 text-gray-400">
                                 Curso
                             </label>
 
-                            <select
+                            <select id="criarmodulo-cur_id"
                                 name="cur_id"
                                 value={form.cur_id}
                                 onChange={handleChange}
@@ -170,11 +170,11 @@ export default function CriarModulo() {
                         {/* Título */}
                         <div>
 
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmodulo-mod_titulo" className="block mb-2 text-gray-400">
                                 Título do módulo
                             </label>
 
-                            <input
+                            <input id="criarmodulo-mod_titulo"
                                 type="text"
                                 name="mod_titulo"
                                 value={form.mod_titulo}
@@ -187,11 +187,11 @@ export default function CriarModulo() {
                         {/* Descrição */}
                         <div>
 
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmodulo-mod_descricao" className="block mb-2 text-gray-400">
                                 Descrição
                             </label>
 
-                            <textarea
+                            <textarea id="criarmodulo-mod_descricao"
                                 name="mod_descricao"
                                 value={form.mod_descricao}
                                 onChange={handleChange}

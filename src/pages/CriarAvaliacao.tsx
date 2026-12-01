@@ -265,9 +265,9 @@ export default function CriarAvaliacao() {
 
             <NavBar />
 
-            <div className="max-w-5xl mx-auto py-10 px-6">
+            <div className="max-w-5xl mx-auto py-8 px-4 sm:py-10 sm:px-6">
 
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-8">
 
                     <h1 className="text-3xl font-bold mb-8">
 
@@ -304,10 +304,10 @@ export default function CriarAvaliacao() {
                     >
 
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criaravaliacao-curso_id" className="block mb-2 text-gray-400">
                                 Curso
                             </label>
-                            <select
+                            <select id="criaravaliacao-curso_id"
                                 name="curso_id"
                                 value={form.curso_id}
                                 onChange={handleChange}
@@ -329,10 +329,10 @@ export default function CriarAvaliacao() {
                         </div>
 
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criaravaliacao-mod_id" className="block mb-2 text-gray-400">
                                 Módulo
                             </label>
-                            <select
+                            <select id="criaravaliacao-mod_id"
                                 name="mod_id"
                                 value={form.mod_id}
                                 onChange={handleChange}
@@ -357,10 +357,10 @@ export default function CriarAvaliacao() {
                         </div>
 
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criaravaliacao-ava_titulo" className="block mb-2 text-gray-400">
                                 Título da avaliação
                             </label>
-                            <input
+                            <input id="criaravaliacao-ava_titulo"
                                 name="ava_titulo"
                                 value={form.ava_titulo}
                                 onChange={handleChange}
@@ -370,10 +370,10 @@ export default function CriarAvaliacao() {
                         </div>
 
                         <div>
-                            <label className="block mb-2 text-gray-400">
-                                Tempo limite para responder (em minutos)
+                            <label htmlFor="criaravaliacao-ava_tempo_limite" className="block mb-2 text-gray-400">
+                                Tempo por questão (em minutos)
                             </label>
-                            <input
+                            <input id="criaravaliacao-ava_tempo_limite"
                                 name="ava_tempo_limite"
                                 type="number"
                                 min={1}
@@ -391,7 +391,7 @@ export default function CriarAvaliacao() {
 
                                 <div
                                     key={i}
-                                    className="bg-gray-800 rounded-xl p-6 border border-gray-700"
+                                    className="min-w-0 bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700"
                                 >
 
                                     <h2 className="font-bold mb-4">
@@ -400,10 +400,11 @@ export default function CriarAvaliacao() {
 
                                     </h2>
 
-                                    <label className="block mb-2 text-gray-400">
+                                    <label htmlFor={`questao-${i}`} className="block mb-2 text-gray-400">
                                         Digite a pergunta
                                     </label>
                                     <textarea
+                                        id={`questao-${i}`}
                                         value={q.texto}
                                         maxLength={1000}
                                         onChange={(e) =>
@@ -429,6 +430,9 @@ export default function CriarAvaliacao() {
 
                                             <input
                                                 type="radio"
+                                                name={`correta-questao-${i}`}
+                                                aria-label={`Marcar alternativa ${String.fromCharCode(65 + j)} como correta na questão ${i + 1}`}
+                                                className="h-5 w-5 shrink-0 accent-blue-500"
                                                 checked={a.correta}
                                                 onChange={() =>
                                                     definirCorreta(i, j)
@@ -437,6 +441,7 @@ export default function CriarAvaliacao() {
 
                                             <input
                                                 type="text"
+                                                aria-label={`Alternativa ${String.fromCharCode(65 + j)} da questão ${i + 1}`}
                                                 value={a.texto}
                                                 onChange={(e) =>
                                                     alterarAlternativa(
@@ -446,7 +451,7 @@ export default function CriarAvaliacao() {
                                                     )
                                                 }
                                                 placeholder={`Alternativa ${String.fromCharCode(65 + j)}`}
-                                                className="flex-1 p-3 rounded-lg bg-gray-900"
+                                                className="min-w-0 w-full flex-1 p-3 rounded-lg bg-gray-900"
                                             />
 
                                         </div>

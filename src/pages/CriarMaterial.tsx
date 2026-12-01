@@ -203,9 +203,9 @@ export default function CriarMaterial() {
 
             <NavBar />
 
-            <div className="max-w-2xl mx-auto py-12 px-6">
+            <div className="max-w-2xl mx-auto py-8 px-4 sm:py-12 sm:px-6">
 
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8">
+                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-8">
 
                     <h1 className="text-3xl font-bold mb-8">
                         Novo Material
@@ -242,16 +242,16 @@ export default function CriarMaterial() {
 
                         {/* CURSO */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-curso_id" className="block mb-2 text-gray-400">
                                 Curso
                             </label>
 
-                            <select
+                            <select id="criarmaterial-curso_id"
                                 name="curso_id"
                                 value={form.curso_id}
                                 onChange={handleChange}
                                 disabled={loadingCursos || !!erroCursos || cursos.length === 0 || salvando}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                                 required
                             >
                                 <option value="">
@@ -271,11 +271,11 @@ export default function CriarMaterial() {
 
                         {/* MÓDULO */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-mod_id" className="block mb-2 text-gray-400">
                                 Módulo
                             </label>
 
-                            <select
+                            <select id="criarmaterial-mod_id"
                                 name="mod_id"
                                 value={form.mod_id}
                                 onChange={handleChange}
@@ -302,15 +302,15 @@ export default function CriarMaterial() {
 
                         {/* TIPO */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-tim_id" className="block mb-2 text-gray-400">
                                 Tipo de material
                             </label>
-                            <select
+                            <select id="criarmaterial-tim_id"
                                 name="tim_id"
                                 value={form.tim_id}
                                 onChange={handleChange}
                                 disabled={salvando}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                             >
                                 <option value={1}>
                                     Vídeo
@@ -326,27 +326,27 @@ export default function CriarMaterial() {
 
                         {/* TÍTULO */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-mat_titulo" className="block mb-2 text-gray-400">
                                 Título do material
                             </label>
-                            <input
+                            <input id="criarmaterial-mat_titulo"
                                 type="text"
                                 name="mat_titulo"
                                 placeholder="Título do material"
                                 value={form.mat_titulo}
                                 onChange={handleChange}
                                 disabled={salvando}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                                 required
                             />
                         </div>
 
                         {/* ORDEM */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="criarmaterial-mat_ordem" className="block mb-2 text-gray-400">
                                 Ordem do conteúdo
                             </label>
-                            <input
+                            <input id="criarmaterial-mat_ordem"
                                 type="number"
                                 name="mat_ordem"
                                 placeholder="Ordem"
@@ -355,7 +355,7 @@ export default function CriarMaterial() {
                                 disabled={salvando}
                                 min={1}
                                 required
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                             />
                         </div>
 
@@ -363,14 +363,15 @@ export default function CriarMaterial() {
 
                         {/* FILE */}
                         <div>
-                            <label className="block mb-2 text-gray-400">
+                            <label htmlFor="material-arquivo" className="block mb-2 text-gray-400">
                                 Arquivo
                             </label>
                             <input
+                                id="material-arquivo"
                                 type="file"
                                 onChange={handleFile}
                                 disabled={salvando}
-                                className="w-full p-4 rounded-xl bg-gray-800 border border-gray-700"
+                                className="min-w-0 w-full p-3 sm:p-4 rounded-xl bg-gray-800 border border-gray-700"
                                 required
                             />
                         </div>

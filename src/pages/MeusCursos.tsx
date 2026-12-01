@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import NavBar from "../components/NavBar";
+import CourseCover from "../components/CourseCover";
 import { GetCursosPorUsuario } from "../service/cursoService";
 import { useLocation, useNavigate } from "react-router-dom";
 import { buscaAlunosProfessor } from "../service/matriulaService";
@@ -124,11 +125,11 @@ export default function MeusCursos() {
 
             <NavBar />
 
-            <div className="max-w-7xl mx-auto p-6">
+            <div className="max-w-7xl mx-auto px-4 py-8 sm:px-6">
 
                 {mensagemSucesso && <p role="status" className="mb-6 rounded-xl border border-emerald-700 bg-emerald-950/40 p-4 text-emerald-200">{mensagemSucesso}</p>}
                 {/* Header */}
-                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-8 mb-8">
+                <div className="bg-gray-900 border border-gray-800 rounded-2xl p-5 sm:p-8 mb-8">
 
                     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-5">
 
@@ -162,9 +163,9 @@ export default function MeusCursos() {
                 </div>
 
                 {/* Cards */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-8">
 
-                    <div className="bg-gray-900 p-6 rounded-2xl shadow">
+                    <div className="bg-gray-900 p-4 sm:p-6 rounded-2xl border border-gray-800">
 
                         <h2 className="text-gray-400 text-sm">
                             Total de Cursos
@@ -176,7 +177,7 @@ export default function MeusCursos() {
 
                     </div>
 
-                    <div className="bg-gray-900 p-6 rounded-2xl shadow">
+                    <div className="bg-gray-900 p-4 sm:p-6 rounded-2xl border border-gray-800">
 
                         <h2 className="text-gray-400 text-sm">
                             Total de Matrículas
@@ -224,7 +225,7 @@ export default function MeusCursos() {
                 {/* Empty state */}
                 {cursosFiltrados.length === 0 ? (
 
-                    <div className="bg-gray-900 border border-gray-800 rounded-2xl p-12 text-center">
+                    <div className="bg-gray-900 border border-gray-800 rounded-2xl px-5 py-12 text-center">
 
                         <i className="bi bi-journal-x text-6xl text-gray-600"></i>
 
@@ -252,15 +253,7 @@ export default function MeusCursos() {
                                     className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden hover:border-gray-700 transition shadow"
                                 >
 
-                                    <img
-                                        src={
-                                            curso.cur_capa_url
-                                        }
-                                        alt={
-                                            curso.cur_titulo
-                                        }
-                                        className="w-full h-52 object-cover"
-                                    />
+                                    <CourseCover src={curso.cur_capa_url} title={curso.cur_titulo} />
 
                                     <div className="min-w-0 p-5">
                                         <SituacaoCurso status={curso.cur_status} />

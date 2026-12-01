@@ -2,10 +2,12 @@
 @tailwind components;
 @tailwind utilities;
 
-/* seu CSS continua abaixo */
-
-
 @layer base {
+  body {
+    min-width: 320px;
+    background-color: #030712;
+  }
+
   button:focus-visible,
   a:focus-visible,
   input:focus-visible,
@@ -13,5 +15,16 @@
   textarea:focus-visible {
     outline: 2px solid #60a5fa;
     outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

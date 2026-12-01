@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import NavBar from "../components/NavBar";
-import { useSearchParams, useNavigate } from "react-router-dom";
+import { Link, useSearchParams, useNavigate } from "react-router-dom";
 import { ChevronDown, PlayCircle, FileText, ClipboardCheck } from "lucide-react";
 import { GetCursoId } from "../service/cursoService";
 import { CriarMatricula, BuscarMatriculaCurso } from "../service/matriulaService";
@@ -58,6 +58,8 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
         useState(false);
     const [concluindoMaterial, setConcluindoMaterial] = useState(false);
     const [erroMaterial, setErroMaterial] = useState<string | null>(null);
+    const [erroMatricula, setErroMatricula] = useState<string | null>(null);
+    const [matriculando, setMatriculando] = useState(false);
     const userStorage = localStorage.getItem("user")
         ? JSON.parse(localStorage.getItem("user")!)
         : null;
@@ -203,31 +205,33 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
     };
 
     const handleComecarCurso = async () => {
+        if (matriculando) return;
+        setMatriculando(true);
+        setErroMatricula(null);
         try {
             if (!id) return;
 
             // Verifica login antes de tentar matricular
             if (!userStorage) {
-                alert("Faça login para se matricular no curso.");
-                return navigate("/login");
+                return navigate("/login", { state: { message: "Entre na sua conta para se matricular no curso." } });
             }
 
             await CriarMatricula(Number(id));
 
-            alert("Matrícula realizada!");
-            return navigate("/area-candidato")
+            return navigate("/area-candidato", { state: { message: "Matrícula realizada! Seu curso já está disponível abaixo." } });
 
         } catch (error) {
-            console.error("err:", error);
             const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
-            alert(typeof mensagem === "string" ? mensagem : "Não foi possível realizar a matrícula. Tente novamente.");
+            setErroMatricula(typeof mensagem === "string" ? mensagem : "Não foi possível realizar a matrícula. Tente novamente.");
+        } finally {
+            setMatriculando(false);
         }
     };
 
     const scrollToTop = () => {
         window.scrollTo({
             top: 0,
-            behavior: "smooth",
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
         });
     }
 
@@ -257,7 +261,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
 
         if (!matricula?.matriculado && !curso?.podeEditar) {
             return (
-                <div className="bg-gray-900 rounded-2xl h-[400px] flex items-center justify-center text-gray-400 border border-gray-800">
+                <div className="bg-gray-900 rounded-2xl min-h-48 sm:min-h-64 flex items-center justify-center p-6 text-center text-gray-300 border border-gray-800">
                     Faça matrícula para acessar os conteúdos do curso
                 </div>
             );
@@ -265,7 +269,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
 
         if (!materialSelecionado) {
             return (
-                <div className="bg-gray-900 rounded-2xl h-[400px] flex items-center justify-center text-gray-400 border border-gray-800">
+                <div className="bg-gray-900 rounded-2xl min-h-48 sm:min-h-64 flex items-center justify-center p-6 text-center text-gray-300 border border-gray-800">
                     Selecione um conteúdo para visualizar
                 </div>
             );
@@ -284,7 +288,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                     <video
                         key={materialSelecionado.mat_id}
                         controls
-                        className="w-full h-[400px] rounded-2xl bg-black"
+                        className="w-full aspect-video rounded-2xl bg-black"
                         onTimeUpdate={handleVideoProgress}
                     >
                         <source
@@ -304,7 +308,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                     <img
                         src={materialSelecionado.mat_url}
                         alt={materialSelecionado.mat_titulo}
-                        className="w-full h-[400px] object-contain rounded-2xl bg-gray-900"
+                        className="w-full max-h-[500px] object-contain rounded-2xl bg-gray-900"
                     />
                     {renderConclusaoMaterial(true)}
                 </>
@@ -317,9 +321,13 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                 <>
                     <iframe
                         src={materialSelecionado.mat_url}
-                        className="w-full h-[600px] rounded-2xl border border-gray-800"
+                        title={materialSelecionado.mat_titulo}
+                        className="w-full h-[60vh] min-h-80 sm:h-[600px] rounded-2xl border border-gray-800"
                     />
-
+                    <a href={materialSelecionado.mat_url} target="_blank" rel="noreferrer"
+                        className="mt-3 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-blue-300 underline underline-offset-4 hover:text-blue-200">
+                        Abrir PDF em outra aba
+                    </a>
                     {renderConclusaoMaterial(true)}
                 </>
             );
@@ -373,20 +381,17 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
         <div className="min-h-screen bg-gray-950 text-white">
             <NavBar />
 
-            <div className="max-w-7xl mx-auto px-6 py-10">
+            <main className="max-w-7xl mx-auto px-4 py-8 sm:px-6 sm:py-10">
+                <header className="mb-7 border-b border-gray-800 pb-7">
+                    <Link to="/cursos" className="mb-4 inline-flex min-h-11 items-center rounded-lg text-sm font-semibold text-blue-300 hover:text-blue-200">← Voltar aos cursos</Link>
+                    <h1 className="break-words text-3xl font-bold tracking-tight sm:text-4xl">{curso.cur_titulo}</h1>
+                    <p className="mt-4 max-w-3xl break-words leading-relaxed text-gray-300">{curso.cur_descricao}</p>
+                </header>
                 <div className="grid lg:grid-cols-3 gap-8">
 
                     {/* Conteúdo principal */}
-                    <div className="lg:col-span-2">
+                    <div className="min-w-0 order-2 lg:order-1 lg:col-span-2">
                         {renderMaterial()}
-
-                        <h1 className="text-4xl font-bold mt-6">
-                            {curso.cur_titulo}
-                        </h1>
-
-                        <p className="text-gray-400 mt-4 text-lg leading-relaxed">
-                            {curso.cur_descricao}
-                        </p>
 
                         {/* Módulos */}
                         <div className="mt-10">
@@ -401,13 +406,16 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                         className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden"
                                     >
                                         <button
+                                            type="button"
+                                            aria-expanded={moduloAberto === modulo.mod_id}
+                                            aria-controls={`conteudo-modulo-${modulo.mod_id}`}
                                             onClick={() =>
                                                 toggleModulo(modulo.mod_id)
                                             }
-                                            className="w-full flex justify-between items-center p-5 hover:bg-gray-800 transition"
+                                            className="w-full flex justify-between items-center gap-3 p-4 sm:p-5 hover:bg-gray-800 transition-colors"
                                         >
-                                            <div className="text-left">
-                                                <h3 className="font-semibold text-lg">
+                                            <div className="min-w-0 text-left">
+                                                <h3 className="break-words font-semibold text-lg">
                                                     {modulo.mod_titulo}
                                                 </h3>
 
@@ -417,7 +425,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                             </div>
 
                                             <ChevronDown
-                                                className={`transition-transform duration-300 ${moduloAberto === modulo.mod_id
+                                                className={`shrink-0 transition-transform duration-300 ${moduloAberto === modulo.mod_id
                                                     ? "rotate-180"
                                                     : ""
                                                     }`}
@@ -426,9 +434,10 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
 
                                         {/* Accordion */}
                                         <div
-                                            className={`transition-all duration-300 overflow-hidden ${moduloAberto === modulo.mod_id ? "max-h-[500px]" : "max-h-0"}`}
+                                            id={`conteudo-modulo-${modulo.mod_id}`}
+                                            hidden={moduloAberto !== modulo.mod_id}
                                         >
-                                            <div className="p-5 border-t border-gray-800">
+                                            <div className="p-3 sm:p-5 border-t border-gray-800">
                                                 <div className="space-y-3">
                                                     {modulo.materais?.length ? (
                                                         modulo.materais.map((conteudo) => (
@@ -441,21 +450,21 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                                                     setErroMaterial(null);
                                                                     scrollToTop();
                                                                 }}
-                                                                className={`w-full flex items-center justify-between bg-gray-800 p-4 rounded-xl hover:text-blue-400 hover:bg-gray-700 hover:cursor-pointer transition ${materialSelecionado?.mat_id === conteudo.mat_id ? "bg-blue-900 text-blue-400" : ""}`}
+                                                                className={`w-full text-left bg-gray-800 p-4 rounded-xl hover:text-blue-300 hover:bg-gray-700 transition-colors ${materialSelecionado?.mat_id === conteudo.mat_id ? "ring-1 ring-blue-400 text-blue-300" : ""}`}
                                                             >
-                                                                <div className="flex items-center gap-3 ho">
+                                                                <div className="flex min-w-0 items-center gap-3">
 
                                                                     {conteudo.tim_tipo_matarial?.tim_nome?.toLowerCase() ===
                                                                         "vídeo" ||
                                                                         conteudo.tim_tipo_matarial?.tim_nome?.toLowerCase() ===
                                                                         "video" ? (
-                                                                        <PlayCircle size={22} />
+                                                                        <PlayCircle className="shrink-0" size={22} aria-hidden="true" />
                                                                     ) : (
-                                                                        <FileText size={22} />
+                                                                        <FileText className="shrink-0" size={22} aria-hidden="true" />
                                                                     )}
 
-                                                                    <div>
-                                                                        <p className="font-medium">
+                                                                    <div className="min-w-0">
+                                                                        <p className="break-words font-medium">
                                                                             {conteudo.mat_titulo}
                                                                         </p>
 
@@ -486,7 +495,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                                                 }
 
                                                             }}
-                                                            className="w-full flex items-center justify-between
+                                                            className="w-full flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between disabled:cursor-not-allowed disabled:opacity-60
                    bg-indigo-900/40
                    border border-indigo-700
                    hover:bg-indigo-800
@@ -495,13 +504,13 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                    transition"
                                                         >
 
-                                                            <div className="flex items-center gap-3">
+                                                            <div className="flex min-w-0 items-center gap-3">
 
-                                                                <ClipboardCheck size={22} />
+                                                                <ClipboardCheck className="shrink-0" size={22} aria-hidden="true" />
 
-                                                                <div className="text-left">
+                                                                <div className="min-w-0 text-left">
 
-                                                                    <p className="font-medium">
+                                                                    <p className="break-words font-medium">
                                                                         {modulo.avaliacao.ava_titulo}
                                                                     </p>
 
@@ -514,7 +523,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
 
                                                             </div>
 
-                                                            <div className="text-right">
+                                                            <div className="text-left sm:text-right">
 
                                                                 {!modulo.avaliacao.respondida ? (
 
@@ -568,8 +577,8 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                     </div>
 
                     {/* Sidebar */}
-                    <div>
-                        <div className="bg-gray-900 rounded-2xl p-6 border border-gray-800 sticky top-24">
+                    <aside className="min-w-0 order-1 lg:order-2" aria-label="Matrícula e informações do curso">
+                        <div className="bg-gray-900 rounded-2xl p-5 sm:p-6 border border-gray-800 lg:sticky lg:top-24">
                             <h2 className="text-xl font-bold mb-4">
                                 Sobre o Curso
                             </h2>
@@ -600,6 +609,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                             </div>
 
                             <div className="mt-6">
+                                {erroMatricula && <p role="alert" className="mb-4 rounded-xl border border-red-800 bg-red-900/20 p-3 text-sm text-red-200">{erroMatricula}</p>}
                                 {curso.podeEditar && !matricula?.matriculado ? (
                                     <p className="text-sm text-gray-300">
                                         Prévia do curso: você pode conferir os materiais sem se matricular.
@@ -633,19 +643,20 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                     </div>
                                 ) : (
                                     <button
+                                        disabled={matriculando}
                                         onClick={() => {
                                             handleComecarCurso()
                                         }}
-                                        className="w-full bg-blue-600 hover:bg-blue-700 transition py-3 rounded-xl font-semibold"
+                                        className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 transition-colors py-3 rounded-xl font-semibold"
                                     >
-                                        Começar Curso
+                                        {matriculando ? "Realizando matrícula..." : "Começar Curso"}
                                     </button>
                                 )}
                             </div>
                         </div>
-                    </div>
+                    </aside>
                 </div>
-            </div>
+            </main>
         </div>
     );
 }
