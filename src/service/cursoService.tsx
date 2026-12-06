@@ -81,7 +81,7 @@ export const GetCursoId =
     };
 
 export const CreateCurso = async (
-    formData: FormData
+    formData: { cur_titulo: string; cur_descricao: string }
 ) => {
     const response = await api.post(
         "/curso/register",
@@ -100,3 +100,6 @@ export const BuscaCursoPorTitulo = async (titulo: string) => {
 
     return response.data;
 }
+
+export const AtualizarCapa = async (id: number, data: FormData) => (await api.patch(`/curso/${id}/capa`, data)).data;
+export const PublicarCurso = async (id: number) => (await api.patch(`/curso/${id}/publicar`)).data;

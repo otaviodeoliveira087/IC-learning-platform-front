@@ -58,7 +58,7 @@ export default function CriarMaterial() {
             setLoadingCursos(true);
             setErroCursos(null);
             const data = await GetCursosPorUsuario();
-            if (busca === buscaCursos.current) setCursos(data);
+            if (busca === buscaCursos.current) setCursos(data.filter((c: { cur_status: string }) => c.cur_status === "ATIVO"));
         } catch (error) {
             const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
             if (busca === buscaCursos.current) {
@@ -72,7 +72,7 @@ export default function CriarMaterial() {
     useEffect(() => {
         const busca = ++buscaCursos.current;
         void GetCursosPorUsuario()
-            .then(data => { if (busca === buscaCursos.current) setCursos(data); })
+            .then(data => { if (busca === buscaCursos.current) setCursos(data.filter((c: { cur_status: string }) => c.cur_status === "ATIVO")); })
             .catch(error => {
                 const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
                 if (busca === buscaCursos.current) {
@@ -188,7 +188,7 @@ export default function CriarMaterial() {
                 formData
             );
 
-            navigate("/cursos");
+            navigate(`/preparar-curso?id=${form.curso_id}`);
 
         } catch (error) {
             const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;

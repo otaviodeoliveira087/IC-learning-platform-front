@@ -1,6 +1,7 @@
 // src/routes/index.tsx
 import { useLayoutEffect } from "react";
 import { Routes, Route, HashRouter, useLocation } from "react-router-dom";
+import PrepararCurso from "../pages/PrepararCurso";
 import Home from "../pages/Home";
 import Register from "../pages/Register";
 import Login from "../pages/Login";
@@ -31,6 +32,7 @@ export default function AppRoutes() {
     <HashRouter>
       <ReiniciarRolagem />
       <Routes>
+        <Route path="/preparar-curso" element={<PrepararCurso />} />
         <Route path="/" element={<Home />} />
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />

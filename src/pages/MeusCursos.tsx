@@ -11,6 +11,7 @@ type Curso = {
     cur_descricao: string;
     cur_capa_url: string;
     cur_status: string;
+    cur_publicado: boolean;
 };
 
 function SituacaoCurso({ status }: { status: string }) {
@@ -257,6 +258,7 @@ export default function MeusCursos() {
 
                                     <div className="min-w-0 p-5">
                                         <SituacaoCurso status={curso.cur_status} />
+                                        {curso.cur_status === "ATIVO" && <p className="mb-3 text-sm text-slate-300">{curso.cur_publicado ? "Publicado no catálogo" : "Em preparação • ainda não publicado"}</p>}
 
                                         <h2 className="break-words text-xl font-bold">
                                             {
@@ -277,11 +279,11 @@ export default function MeusCursos() {
                                                 className="flex-1 bg-blue-600 hover:bg-blue-700 transition py-2 rounded-xl font-medium"
                                                 onClick={() =>
                                                     navigate(
-                                                        `/detalhe-curso?id=${curso.cur_id}`
+                                                        `/preparar-curso?id=${curso.cur_id}`
                                                     )
                                                 }
                                             >
-                                                Ver Curso
+                                                Ver proposta / preparar
                                             </button>
 
 

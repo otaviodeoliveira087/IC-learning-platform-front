@@ -12,13 +12,7 @@ type CursoPendente = {
     cur_id: number;
     cur_titulo: string;
     cur_descricao: string;
-    cur_capa_url: string;
     cur_status: string;
-    cur_publico: string,
-    cur_n_modulos: string,
-    cur_conteudo_modulos: string,
-    cur_carga_horaria_modulos: string,
-    cur_forma_avaliacao: string
 
     usu_usuario?: {
         usu_nome: string;
@@ -276,7 +270,7 @@ export default function AprovacaoUsuarios() {
 
                     </div>
                 ) : (
-                    <div className="grid grid-cols-3 lg:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
                         {usuarios.map(
                             (usuario) => (
@@ -431,7 +425,7 @@ export default function AprovacaoUsuarios() {
 
                     ) : (
 
-                        <div className="grid grid-cols-3 lg:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
                             {cursos.map(
                                 (curso) => (
@@ -442,16 +436,9 @@ export default function AprovacaoUsuarios() {
                                         className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden"
                                     >
 
-                                        <img
-                                            src={
-                                                curso.cur_capa_url
-                                            }
-                                            className="w-full h-52 object-cover"
-                                        />
-
                                         <div className="p-5">
 
-                                            <div className="flex justify-between items-start">
+                                            <div className="flex flex-wrap justify-between items-start gap-3">
 
                                                 <div>
 
@@ -485,100 +472,6 @@ export default function AprovacaoUsuarios() {
                                                     curso.cur_descricao
                                                 }
                                             </p>
-
-                                            <h3 className="text-sm uppercase tracking-wide text-gray-500 mb-2 mt-2">
-                                                Currículo
-                                            </h3>
-
-                                            <div className="bg-gray-950 border border-gray-800 rounded-xl p-4">
-                                                {curso.usu_usuario?.usu_curriculo ? (
-                                                    <a
-                                                        href={curso.usu_usuario.usu_curriculo}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-blue-400 hover:text-blue-300 underline"
-                                                    >
-                                                        Baixar currículo
-                                                    </a>
-                                                ) : (
-                                                    <p className="text-gray-300">
-                                                        Nenhum currículo encontrado.
-                                                    </p>
-                                                )}
-                                            </div>
-
-                                            <h3 className="text-sm uppercase tracking-wide text-gray-500 mb-2 mt-2">
-                                                Público alvo
-                                            </h3>
-
-                                            <div className="bg-gray-950 border border-gray-800 rounded-xl p-4 ">
-                                                <p className="text-gray-300 leading-relaxed">
-                                                    {
-                                                        curso.cur_publico ||
-                                                        "Público alvo não encontrado."
-                                                    }
-                                                </p>
-
-                                            </div>
-
-                                            <h3 className="text-sm uppercase tracking-wide text-gray-500 mb-2 mt-2">
-                                                Número de módulos
-                                            </h3>
-
-                                            <div className="bg-gray-950 border border-gray-800 rounded-xl p-4 ">
-                                                <p className="text-gray-300 leading-relaxed">
-                                                    {
-                                                        curso.cur_n_modulos ||
-                                                        "Qtd de módulos não encontrada."
-                                                    }
-                                                </p>
-
-                                            </div>
-
-                                            {/* <h3 className="text-sm uppercase tracking-wide text-gray-500 mb-2 mt-2">
-                                                Carga horária
-                                            </h3>
-
-                                            <div className="bg-gray-950 border border-gray-800 rounded-xl p-4 ">
-                                                <p className="text-gray-300 leading-relaxed">
-                                                    {curso.cur_carga_horaria_modulos && curso.cur_n_modulos
-                                                        ? `${Number(curso.cur_carga_horaria_modulos) * Number(curso.cur_n_modulos)} horas`
-                                                        : "Carga horária não encontrada."}
-                                                </p>
-
-                                            </div> */}
-
-                                            <h3 className="text-sm uppercase tracking-wide text-gray-500 mb-2 mt-2">
-                                                Conteúdo módulos
-                                            </h3>
-
-                                            <div className="bg-gray-950 border border-gray-800 rounded-xl p-4 ">
-                                                <p className="text-gray-300 leading-relaxed">
-                                                    <a
-                                                        href={curso.cur_conteudo_modulos}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-blue-400 hover:text-blue-300 underline"
-                                                    >
-                                                        Baixar conteúdo dos módulos
-                                                    </a>
-                                                </p>
-
-                                            </div>
-
-                                            <h3 className="text-sm uppercase tracking-wide text-gray-500 mb-2 mt-2">
-                                                Forma de avaliação
-                                            </h3>
-
-                                            <div className="bg-gray-950 border border-gray-800 rounded-xl p-4 ">
-                                                <p className="text-gray-300 leading-relaxed">
-                                                    {
-                                                        curso.cur_forma_avaliacao ||
-                                                        "Forma de avaliação não encontrada."
-                                                    }
-                                                </p>
-
-                                            </div>
 
                                             <div className="flex gap-3 mt-6">
 

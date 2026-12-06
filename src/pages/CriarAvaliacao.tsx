@@ -49,11 +49,12 @@ export default function CriarAvaliacao() {
         ava_titulo: "",
         ava_tipo: "QUIZ",
         ava_tempo_limite: "",
+        ava_questoes_por_tentativa: "5",
         proctoring: false
     });
 
     const [questoes, setQuestoes] = useState<Questao[]>(
-        Array.from({ length: 10 }, () => ({
+        Array.from({ length: 20 }, () => ({
             texto: "",
             alternativas: [
                 { texto: "", correta: true },
@@ -69,7 +70,7 @@ export default function CriarAvaliacao() {
             setLoadingCursos(true);
             setErroCursos(null);
             const data = await GetCursosPorUsuario();
-            if (busca === buscaCursos.current) setCursos(data);
+            if (busca === buscaCursos.current) setCursos(data.filter((c: { cur_status: string }) => c.cur_status === "ATIVO"));
         } catch (error) {
             const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
             if (busca === buscaCursos.current) {
@@ -83,7 +84,7 @@ export default function CriarAvaliacao() {
     useEffect(() => {
         const busca = ++buscaCursos.current;
         void GetCursosPorUsuario()
-            .then(data => { if (busca === buscaCursos.current) setCursos(data); })
+            .then(data => { if (busca === buscaCursos.current) setCursos(data.filter((c: { cur_status: string }) => c.cur_status === "ATIVO")); })
             .catch(error => {
                 const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
                 if (busca === buscaCursos.current) {
@@ -181,6 +182,17 @@ export default function CriarAvaliacao() {
         setQuestoes(copia);
     }
 
+    function ajustarBanco(total: number) {
+        if (!Number.isSafeInteger(total) || total < 4 || total > 400) return;
+        if (total < questoes.length && questoes.slice(total).some(q => q.texto.trim() || q.alternativas.some(a => a.texto.trim()))) {
+            setErroFormulario("Não é possível reduzir o banco e apagar questões preenchidas.");
+            return;
+        }
+        setQuestoes(atuais => Array.from({ length: total }, (_, i) => atuais[i] ?? {
+            texto: "", alternativas: Array.from({ length: 4 }, (_, j) => ({ texto: "", correta: j === 0 }))
+        }));
+    }
+
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         setErroFormulario(null);
@@ -207,8 +219,13 @@ export default function CriarAvaliacao() {
             q.alternativas.some(a => a.texto.trim() !== "")
         );
 
-        if (questoesPreenchidas.length === 0) {
-            setErroFormulario("Adicione pelo menos uma questão.");
+        const quantidade = Number(form.ava_questoes_por_tentativa);
+        if (!Number.isSafeInteger(quantidade) || quantidade < 1 || quantidade > 100 || questoesPreenchidas.length < quantidade * 4) {
+            setErroFormulario("Preencha um banco com pelo menos quatro vezes a quantidade de questões por prova. Exemplo: 20 no banco e 5 por tentativa.");
+            return;
+        }
+        if (questoesPreenchidas.length !== questoes.length) {
+            setErroFormulario("Preencha todas as questões do banco ou ajuste sua quantidade antes de enviar.");
             return;
         }
 
@@ -239,6 +256,7 @@ export default function CriarAvaliacao() {
             ava_titulo: form.ava_titulo.trim(),
             ava_tipo: form.ava_tipo,
             ava_tempo_limite: Number(form.ava_tempo_limite),
+            ava_questoes_por_tentativa: quantidade,
             proctoring: form.proctoring,
             mod_id: Number(form.mod_id),
             questoes: questoesPreenchidas
@@ -248,7 +266,7 @@ export default function CriarAvaliacao() {
             setSalvando(true);
             await CreateAvaliacao(dados);
 
-            navigate("/cursos");
+            navigate(`/preparar-curso?id=${form.curso_id}`);
 
         } catch (error: unknown) {
             const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
@@ -385,20 +403,33 @@ export default function CriarAvaliacao() {
                             />
                         </div>
 
+                        <fieldset className="rounded-xl border border-blue-800 bg-blue-950/30 p-4">
+                            <legend className="px-2 font-semibold">Banco de questões e sorteio</legend>
+                            <p className="mb-5 text-sm leading-relaxed text-slate-300">Cada tentativa sorteia questões inéditas para o aluno. O banco precisa cobrir três tentativas e uma extra autorizada, sem repetição.</p>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div><label htmlFor="questoes-prova" className="mb-2 block">Questões por prova</label>
+                                    <input id="questoes-prova" name="ava_questoes_por_tentativa" type="number" min={1} max={100} required value={form.ava_questoes_por_tentativa} onChange={handleChange} className="w-full rounded-xl bg-gray-950 p-3" /></div>
+                                <div><label htmlFor="questoes-banco" className="mb-2 block">Questões no banco</label>
+                                    <input id="questoes-banco" type="number" min={4} max={400} value={questoes.length} onChange={e => ajustarBanco(Number(e.target.value))} className="w-full rounded-xl bg-gray-950 p-3" /></div>
+                            </div>
+                            <p role="status" className="mt-4 text-sm text-blue-200">{questoes.filter(q => q.texto.trim() && q.alternativas.every(a => a.texto.trim())).length} de {questoes.length} questões preenchidas. Mínimo para esta configuração: {(Number(form.ava_questoes_por_tentativa) || 0) * 4}.</p>
+                        </fieldset>
+
                         <div className="space-y-8">
 
                             {questoes.map((q, i) => (
 
-                                <div
+                                <details
                                     key={i}
+                                    open={i === 0}
                                     className="min-w-0 bg-gray-800 rounded-xl p-4 sm:p-6 border border-gray-700"
                                 >
 
-                                    <h2 className="font-bold mb-4">
+                                    <summary className="min-h-11 cursor-pointer font-bold mb-4">
 
                                         Questão {i + 1}
 
-                                    </h2>
+                                    </summary>
 
                                     <label htmlFor={`questao-${i}`} className="block mb-2 text-gray-400">
                                         Digite a pergunta
@@ -458,7 +489,7 @@ export default function CriarAvaliacao() {
 
                                     ))}
 
-                                </div>
+                                </details>
 
                             ))}
 

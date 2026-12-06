@@ -54,3 +54,18 @@ na área do aluno. Formulários de módulo, material e avaliação têm rótulos
 aos campos; as setas do teclado mudam a alternativa correta dentro de cada questão.
 Ao trocar de página, a navegação volta ao topo. Alterar apenas a busca na mesma
 página conserva a posição de leitura.
+
+
+## Fluxo de proposta e avaliação
+
+O professor envia somente título e resumo em Propor Curso. Em Meus Cursos,
+Ver proposta / preparar mostra o andamento e libera a preparação após aprovação.
+A capa e os materiais entram nessa etapa; Publicar curso coloca o conteúdo no
+catálogo quando há capa e ao menos um material. Criar módulo/material/avaliação
+retorna para a preparação do curso escolhido.
+
+No formulário de avaliação, Questões por prova e Questões no banco são configuráveis
+(padrão 5/20). O banco deve cobrir quatro tentativas; a quarta exige autorização.
+As questões podem ser expandidas individualmente. Reduzir a quantidade não descarta
+questões preenchidas. O servidor protege o sorteio e o histórico, inclusive após
+recarregar a página. Cursos e avaliações legados dependem da migração da API.
