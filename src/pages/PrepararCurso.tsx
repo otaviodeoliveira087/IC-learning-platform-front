@@ -3,9 +3,10 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import axios from "axios";
 import NavBar from "../components/NavBar";
 import CourseCover from "../components/CourseCover";
+import ResumoProposta, { type Proposta } from "../components/ResumoProposta";
 import { GetCursoId, AtualizarCapa, PublicarCurso } from "../service/cursoService";
 
-type Curso = { cur_titulo: string; cur_descricao: string; cur_status: string; cur_publicado: boolean; cur_capa_url: string; podeEditar: boolean; modulos: { materais: unknown[] }[] };
+type Curso = Proposta & { cur_titulo: string; cur_status: string; cur_publicado: boolean; cur_capa_url: string; podeEditar: boolean; modulos: { materais: unknown[] }[] };
 export default function PrepararCurso() {
     const [params] = useSearchParams();
     const id = Number(params.get("id"));
@@ -55,7 +56,7 @@ function ConteudoPrepararCurso({ id }: { id: number }) {
         <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
             <Link to="/meus-cursos" className="inline-flex min-h-11 items-center text-blue-300">← Meus cursos</Link>
             <h1 className="mt-4 break-words text-3xl font-bold">{curso?.cur_titulo ?? "Preparar curso"}</h1>
-            <p className="mt-4 whitespace-pre-wrap break-words text-slate-300">{curso?.cur_descricao}</p>
+            {curso && <ResumoProposta proposta={curso} />}
             {erro && <p role="alert" className="mt-5 rounded-xl border border-red-800 bg-red-900/20 p-4 text-red-200">{erro}</p>}
             {aviso && <p role="status" className="mt-5 text-emerald-300">{aviso}</p>}
             {!curso && !erro && <p role="status" className="mt-5">Carregando proposta...</p>}

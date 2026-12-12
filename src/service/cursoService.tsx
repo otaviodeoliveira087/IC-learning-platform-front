@@ -81,7 +81,7 @@ export const GetCursoId =
     };
 
 export const CreateCurso = async (
-    formData: { cur_titulo: string; cur_descricao: string }
+    formData: { cur_titulo: string; cur_carga_horaria: number; cur_modulos_propostos: { resumo: string }[] }
 ) => {
     const response = await api.post(
         "/curso/register",

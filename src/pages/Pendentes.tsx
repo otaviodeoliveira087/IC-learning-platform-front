@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import NavBar from "../components/NavBar";
+import ResumoProposta, { type Proposta } from "../components/ResumoProposta";
 import { usuarioService } from "../service/usuarioService";
 import {
     GetCursosPendentes,
@@ -8,7 +9,7 @@ import {
     RejeitarCurso
 } from "../service/cursoService";
 
-type CursoPendente = {
+type CursoPendente = Proposta & {
     cur_id: number;
     cur_titulo: string;
     cur_descricao: string;
@@ -467,11 +468,7 @@ export default function AprovacaoUsuarios() {
 
                                             </div>
 
-                                            <p className="text-gray-400 mt-4" >
-                                                {
-                                                    curso.cur_descricao
-                                                }
-                                            </p>
+                                            <ResumoProposta proposta={curso} />
 
                                             <div className="flex gap-3 mt-6">
 

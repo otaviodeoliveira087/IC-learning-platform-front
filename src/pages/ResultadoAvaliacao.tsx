@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import {
     CheckCircle,
@@ -35,6 +35,8 @@ interface Resposta {
 
 
 interface Resultado {
+    cursoId: number;
+    revisaoMateriais: { obrigatoria: boolean; liberada: boolean; total: number; concluidos: number; pendentes: number[] };
 
     tentativaId: number;
 
@@ -542,7 +544,15 @@ function ConteudoResultado({ id }: { id: string | undefined }) {
                         {/* MENOS DE 3 TENTATIVAS                    */}
                         {/* ========================================= */}
 
-                        {qtdTentativas < 3 && (
+                        {qtdTentativas === 2 && resultado.revisaoMateriais?.obrigatoria && !resultado.revisaoMateriais.liberada && (
+                            <div className="rounded-xl border border-amber-700 bg-amber-900/20 p-5">
+                                <h2 className="font-semibold text-amber-200">Reveja os materiais antes da terceira tentativa</h2>
+                                <p className="mt-3 text-sm leading-relaxed text-slate-300">Após duas reprovações, você precisa ler os textos e assistir aos vídeos deste módulo novamente. A terceira prova será liberada automaticamente, sem solicitar autorização ao professor.</p>
+                                <p className="mt-3 text-sm text-amber-100">{resultado.revisaoMateriais.concluidos} de {resultado.revisaoMateriais.total} materiais revistos.</p>
+                                <Link to={`/detalhe-curso?id=${resultado.cursoId}&modulo=${resultado.modulo.id}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 py-3 font-semibold">Rever materiais do módulo</Link>
+                            </div>
+                        )}
+                        {qtdTentativas < 3 && !(qtdTentativas === 2 && resultado.revisaoMateriais?.obrigatoria && !resultado.revisaoMateriais.liberada) && (
 
                             <div className="bg-blue-900/10 border border-blue-800 rounded-xl p-5">
 
@@ -552,7 +562,7 @@ function ConteudoResultado({ id }: { id: string | undefined }) {
 
                                 <p className="text-sm text-gray-400 mt-2">
                                     Você realizou {qtdTentativas} de 3 tentativas.
-                                    Aproveite a oportunidade para tentar novamente.
+                                    {qtdTentativas === 1 ? "A segunda prova usa outras questões do banco." : "A terceira prova sorteia questões do banco completo, incluindo questões das provas anteriores."}
                                 </p>
 
                                 <button

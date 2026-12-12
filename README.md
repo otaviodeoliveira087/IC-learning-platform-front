@@ -58,14 +58,20 @@ página conserva a posição de leitura.
 
 ## Fluxo de proposta e avaliação
 
-O professor envia somente título e resumo em Propor Curso. Em Meus Cursos,
-Ver proposta / preparar mostra o andamento e libera a preparação após aprovação.
-A capa e os materiais entram nessa etapa; Publicar curso coloca o conteúdo no
-catálogo quando há capa e ao menos um material. Criar módulo/material/avaliação
-retorna para a preparação do curso escolhido.
+Propor Curso pede nome provisório, carga horária total em horas, quantidade sugerida
+de módulos e resumo de cada módulo. A quantidade acompanha a lista de resumos;
+reduzi-la não descarta texto preenchido. Não há arquivos na proposta. Administração
+e professor veem a mesma estrutura sugerida. Propostas antigas mostram seu resumo
+original. Depois da aprovação, o professor cria os módulos reais, adiciona capa,
+materiais e avaliações; a publicação exige capa e ao menos um material.
 
-No formulário de avaliação, Questões por prova e Questões no banco são configuráveis
-(padrão 5/20). O banco deve cobrir quatro tentativas; a quarta exige autorização.
-As questões podem ser expandidas individualmente. Reduzir a quantidade não descarta
-questões preenchidas. O servidor protege o sorteio e o histórico, inclusive após
-recarregar a página. Cursos e avaliações legados dependem da migração da API.
+O formulário de avaliação começa com banco 10/prova 5, configurável com mínimo 2x.
+As duas primeiras provas usam questões diferentes. Após duas reprovações, o resultado
+orienta a rever os materiais e abre o módulo correto. Cada nova conclusão atualiza
+as pendências; a terceira prova é liberada automaticamente e usa o banco completo.
+A quarta continua dependendo de autorização. O servidor decide a liberação, protege
+o histórico e conserva a seleção ao recarregar. A interface não comprova leitura
+atenta nem impede avanço manual no player de vídeo.
+
+Publicar junto da API correspondente e da migração 20261212010000_proposal_outline.
+Não atualizar o frontend isoladamente contra o contrato antigo da proposta.

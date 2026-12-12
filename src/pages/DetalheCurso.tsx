@@ -20,6 +20,7 @@ interface Material {
 }
 
 interface Avaliacao {
+    revisaoMateriais?: { obrigatoria: boolean; liberada: boolean; total: number; concluidos: number; pendentes: number[] } | null;
     ava_id: number;
     ava_titulo: string;
     respondida?: boolean;
@@ -50,10 +51,10 @@ interface Curso {
 export default function DetalheCurso() {
     const [searchParam] = useSearchParams();
     const id = searchParam.get("id");
-    return <ConteudoDetalheCurso key={id ?? "sem-id"} id={id} />;
+    return <ConteudoDetalheCurso key={id ?? "sem-id"} id={id} moduloInicial={Number(searchParam.get("modulo")) || null} />;
 }
 
-function ConteudoDetalheCurso({ id }: { id: string | null }) {
+function ConteudoDetalheCurso({ id, moduloInicial }: { id: string | null; moduloInicial: number | null }) {
     const [materialConcluido, setMaterialConcluido] =
         useState(false);
     const [concluindoMaterial, setConcluindoMaterial] = useState(false);
@@ -70,7 +71,7 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
         id ? "carregando" : "indisponivel"
     );
     const [tentativa, setTentativa] = useState(0);
-    const [moduloAberto, setModuloAberto] = useState<number | null>(null);
+    const [moduloAberto, setModuloAberto] = useState<number | null>(moduloInicial);
 
     const [materialSelecionado, setMaterialSelecionado] = useState<Material | null>(null);
 
@@ -171,6 +172,10 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                 };
             });
             setMaterialConcluido(true);
+            if (id) {
+                try { setCurso(await GetCursoId(id)); }
+                catch { setErroMaterial("Conclusão salva. Recarregue a página para conferir a liberação da prova."); }
+            }
 
         } catch (error) {
             const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
@@ -438,6 +443,11 @@ function ConteudoDetalheCurso({ id }: { id: string | null }) {
                                             hidden={moduloAberto !== modulo.mod_id}
                                         >
                                             <div className="p-3 sm:p-5 border-t border-gray-800">
+                                                {modulo.avaliacao?.revisaoMateriais?.obrigatoria && <div role="status" className="mb-5 rounded-xl border border-amber-700 bg-amber-900/20 p-4">
+                                                    <p className="font-semibold text-amber-200">{modulo.avaliacao.revisaoMateriais.liberada ? "Revisão concluída: terceira tentativa liberada" : "Reveja os materiais para liberar a terceira tentativa"}</p>
+                                                    <p className="mt-2 text-sm text-slate-300">{modulo.avaliacao.revisaoMateriais.concluidos} de {modulo.avaliacao.revisaoMateriais.total} materiais revistos após a segunda reprovação. Abra cada material e registre sua conclusão novamente.</p>
+                                                    {modulo.avaliacao.revisaoMateriais.liberada && <button onClick={() => void iniciarProva(modulo.avaliacao!.ava_id)} className="mt-4 min-h-11 rounded-xl bg-blue-600 px-4 py-2 font-semibold">Iniciar terceira tentativa</button>}
+                                                </div>}
                                                 <div className="space-y-3">
                                                     {modulo.materais?.length ? (
                                                         modulo.materais.map((conteudo) => (

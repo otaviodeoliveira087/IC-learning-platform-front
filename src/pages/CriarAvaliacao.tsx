@@ -54,7 +54,7 @@ export default function CriarAvaliacao() {
     });
 
     const [questoes, setQuestoes] = useState<Questao[]>(
-        Array.from({ length: 20 }, () => ({
+        Array.from({ length: 10 }, () => ({
             texto: "",
             alternativas: [
                 { texto: "", correta: true },
@@ -183,7 +183,7 @@ export default function CriarAvaliacao() {
     }
 
     function ajustarBanco(total: number) {
-        if (!Number.isSafeInteger(total) || total < 4 || total > 400) return;
+        if (!Number.isSafeInteger(total) || total < 2 || total > 400) return;
         if (total < questoes.length && questoes.slice(total).some(q => q.texto.trim() || q.alternativas.some(a => a.texto.trim()))) {
             setErroFormulario("Não é possível reduzir o banco e apagar questões preenchidas.");
             return;
@@ -220,8 +220,8 @@ export default function CriarAvaliacao() {
         );
 
         const quantidade = Number(form.ava_questoes_por_tentativa);
-        if (!Number.isSafeInteger(quantidade) || quantidade < 1 || quantidade > 100 || questoesPreenchidas.length < quantidade * 4) {
-            setErroFormulario("Preencha um banco com pelo menos quatro vezes a quantidade de questões por prova. Exemplo: 20 no banco e 5 por tentativa.");
+        if (!Number.isSafeInteger(quantidade) || quantidade < 1 || quantidade > 100 || questoesPreenchidas.length < quantidade * 2) {
+            setErroFormulario("Preencha um banco com pelo menos o dobro da quantidade de questões por prova. Exemplo: 10 no banco e 5 por tentativa.");
             return;
         }
         if (questoesPreenchidas.length !== questoes.length) {
@@ -405,14 +405,14 @@ export default function CriarAvaliacao() {
 
                         <fieldset className="rounded-xl border border-blue-800 bg-blue-950/30 p-4">
                             <legend className="px-2 font-semibold">Banco de questões e sorteio</legend>
-                            <p className="mb-5 text-sm leading-relaxed text-slate-300">Cada tentativa sorteia questões inéditas para o aluno. O banco precisa cobrir três tentativas e uma extra autorizada, sem repetição.</p>
+                            <p className="mb-5 text-sm leading-relaxed text-slate-300">As duas primeiras provas usam questões diferentes. Após duas reprovações, o aluno revê os materiais do módulo para liberar a terceira, sorteada entre todas as questões. A quarta continua dependendo de autorização.</p>
                             <div className="grid gap-4 sm:grid-cols-2">
                                 <div><label htmlFor="questoes-prova" className="mb-2 block">Questões por prova</label>
                                     <input id="questoes-prova" name="ava_questoes_por_tentativa" type="number" min={1} max={100} required value={form.ava_questoes_por_tentativa} onChange={handleChange} className="w-full rounded-xl bg-gray-950 p-3" /></div>
                                 <div><label htmlFor="questoes-banco" className="mb-2 block">Questões no banco</label>
-                                    <input id="questoes-banco" type="number" min={4} max={400} value={questoes.length} onChange={e => ajustarBanco(Number(e.target.value))} className="w-full rounded-xl bg-gray-950 p-3" /></div>
+                                    <input id="questoes-banco" type="number" min={2} max={400} value={questoes.length} onChange={e => ajustarBanco(Number(e.target.value))} className="w-full rounded-xl bg-gray-950 p-3" /></div>
                             </div>
-                            <p role="status" className="mt-4 text-sm text-blue-200">{questoes.filter(q => q.texto.trim() && q.alternativas.every(a => a.texto.trim())).length} de {questoes.length} questões preenchidas. Mínimo para esta configuração: {(Number(form.ava_questoes_por_tentativa) || 0) * 4}.</p>
+                            <p role="status" className="mt-4 text-sm text-blue-200">{questoes.filter(q => q.texto.trim() && q.alternativas.every(a => a.texto.trim())).length} de {questoes.length} questões preenchidas. Mínimo para esta configuração: {(Number(form.ava_questoes_por_tentativa) || 0) * 2}.</p>
                         </fieldset>
 
                         <div className="space-y-8">
