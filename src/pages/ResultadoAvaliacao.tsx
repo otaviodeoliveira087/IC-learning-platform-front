@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
 import {
     CheckCircle,
     XCircle,
@@ -34,6 +35,8 @@ interface Resposta {
 
 
 interface Resultado {
+    cursoId: number;
+    revisaoMateriais: { obrigatoria: boolean; liberada: boolean; total: number; concluidos: number; pendentes: number[] };
 
     tentativaId: number;
 
@@ -70,9 +73,13 @@ interface Resultado {
 
 
 export default function ResultadoAvaliacao() {
-
     const { id } = useParams();
+    return <ConteudoResultado key={id} id={id} />;
+}
 
+function ConteudoResultado({ id }: { id: string | undefined }) {
+    const resultadoId = Number(id);
+    const idValido = Number.isSafeInteger(resultadoId) && resultadoId > 0;
     const navigate = useNavigate();
 
     const [resultado, setResultado] =
@@ -90,35 +97,38 @@ export default function ResultadoAvaliacao() {
         useState("");
 
     const [loading, setLoading] =
-        useState(true);
+        useState(idValido);
+    const [iniciandoProva, setIniciandoProva] = useState(false);
+    const [erroNovaTentativa, setErroNovaTentativa] = useState<string | null>(null);
+    const [carregandoTentativas, setCarregandoTentativas] = useState(true);
+    const [erroTentativas, setErroTentativas] = useState(false);
+    const [recarregarTentativas, setRecarregarTentativas] = useState(0);
+    const [erroResultado, setErroResultado] = useState(!idValido);
+    const [recarregarResultado, setRecarregarResultado] = useState(0);
 
     useEffect(() => {
         const verificarQtdTentativas = async () => {
-            if (!resultado?.avaliacao?.id) {
-                setLoading(false);
-                return;
-            }
+            if (!resultado?.avaliacao?.id || resultado.aprovado) return;
 
             try {
-                setLoading(true);
+                setCarregandoTentativas(true);
+                setErroTentativas(false);
 
                 const qtd = await BuscarQtdTentativas(
                     resultado.avaliacao.id
                 );
+                if (!Number.isSafeInteger(qtd) || qtd < 0) throw new Error("Contagem inválida");
 
                 setQtdTentativas(qtd);
-            } catch (error) {
-                console.error(
-                    "Erro ao buscar quantidade de tentativas:",
-                    error
-                );
+            } catch {
+                setErroTentativas(true);
             } finally {
-                setLoading(false);
+                setCarregandoTentativas(false);
             }
         };
 
         verificarQtdTentativas();
-    }, [resultado]);
+    }, [resultado, recarregarTentativas]);
 
     const refazerAvaliacao = async () => {
 
@@ -126,11 +136,15 @@ export default function ResultadoAvaliacao() {
 
         try {
 
-            setLoading(true);
+            setIniciandoProva(true);
+            setErroNovaTentativa(null);
 
             const data = await IniciarProva(
                 resultado.avaliacao.id
             );
+            if (!Number.isSafeInteger(data?.tentativaId) || data.tentativaId <= 0) {
+                throw new Error("Identificador de tentativa inválido");
+            }
 
             navigate(
                 `/avaliacao/${data.tentativaId}`
@@ -138,14 +152,13 @@ export default function ResultadoAvaliacao() {
 
         } catch (error) {
 
-            console.error(
-                "Erro ao iniciar nova tentativa:",
-                error
-            );
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setErroNovaTentativa(typeof mensagem === "string" ? mensagem :
+                "Não foi possível iniciar outra tentativa. Tente novamente.");
 
         } finally {
 
-            setLoading(false);
+            setIniciandoProva(false);
 
         }
     };
@@ -157,8 +170,9 @@ export default function ResultadoAvaliacao() {
         try {
 
             setSolicitandoRevisao(true);
+            setMensagemRevisao("");
 
-            await SolicitarRevisao(resultado.tentativaId, justifiativa);
+            await SolicitarRevisao(resultado.tentativaId, justifiativa.trim());
 
             setMensagemRevisao(
                 "Solicitação enviada com sucesso. Aguarde a análise do professor."
@@ -178,11 +192,9 @@ export default function ResultadoAvaliacao() {
 
         } catch (error) {
 
-            console.error(error);
-
-            setMensagemRevisao(
-                "Não foi possível enviar a solicitação."
-            );
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            setMensagemRevisao(typeof mensagem === "string" ? mensagem :
+                "Não foi possível enviar a solicitação. Tente novamente.");
 
         } finally {
 
@@ -193,8 +205,9 @@ export default function ResultadoAvaliacao() {
 
 
     useEffect(() => {
+        if (!idValido) return;
 
-        if (!id) return;
+        let ativo = true;
 
         const carregarResultado = async () => {
 
@@ -202,26 +215,40 @@ export default function ResultadoAvaliacao() {
 
                 const data =
                     await BuscarResultadoTentativa(
-                        Number(id)
+                        resultadoId
                     );
 
-                setResultado(data);
+                if (!data?.avaliacao?.titulo || !data?.modulo?.titulo ||
+                    typeof data.nota !== "number" || typeof data.acertos !== "number" ||
+                    typeof data.total !== "number" || !Array.isArray(data.respostas)) {
+                    throw new Error("Resultado incompleto");
+                }
+                if (ativo) setResultado(data);
 
-            } catch (error) {
-
-                console.error(error);
+            } catch {
+                if (ativo) setErroResultado(true);
 
             } finally {
-
-                setLoading(false);
+                if (ativo) setLoading(false);
 
             }
 
         };
 
         carregarResultado();
+        return () => { ativo = false; };
 
-    }, [id]);
+    }, [idValido, resultadoId, recarregarResultado]);
+
+    const tentarNovamente = () => {
+        setLoading(true);
+        setCarregandoTentativas(true);
+        setErroResultado(false);
+        setErroNovaTentativa(null);
+        setMensagemRevisao("");
+        setResultado(null);
+        setRecarregarResultado(valor => valor + 1);
+    };
 
     const statusRevisao = resultado?.solicitacaoRevisao?.status ?? null;
 
@@ -253,8 +280,14 @@ export default function ResultadoAvaliacao() {
                 <div className="text-center">
 
                     <p className="text-xl">
-                        Resultado não encontrado.
+                        {!idValido ? "Endereço de resultado inválido." : erroResultado ? "Não foi possível carregar o resultado." : "Resultado não encontrado."}
                     </p>
+                    {idValido && erroResultado && (
+                        <button onClick={tentarNovamente}
+                            className="mt-5 mr-3 bg-green-700 px-5 py-3 rounded-xl">
+                            Tentar novamente
+                        </button>
+                    )}
 
                     <button
                         onClick={() => navigate(-2)}
@@ -425,11 +458,27 @@ export default function ResultadoAvaliacao() {
                 {!resultado.aprovado && (
                     <div className="mt-6">
 
+                        {erroNovaTentativa && <p role="alert" className="mb-4 rounded-xl border border-red-700 bg-red-900/20 p-4">{erroNovaTentativa}</p>}
+                        {mensagemRevisao && <p role="status" className="mb-4 rounded-xl border border-gray-700 bg-gray-900 p-4">{mensagemRevisao}</p>}
+
+                        {carregandoTentativas ? (
+                            <p role="status" className="text-gray-300">Conferindo tentativas disponíveis...</p>
+                        ) : erroTentativas ? (
+                            <div role="alert" className="rounded-xl border border-yellow-700 bg-yellow-900/20 p-5">
+                                <p>Não foi possível conferir suas tentativas.</p>
+                                <button onClick={() => setRecarregarTentativas(valor => valor + 1)}
+                                    className="mt-3 rounded-lg bg-blue-700 px-4 py-2 font-semibold">
+                                    Tentar novamente
+                                </button>
+                            </div>
+                        ) : (
+                        <>
+
                         {/* ========================================= */}
                         {/* REVISÃO APROVADA                         */}
                         {/* ========================================= */}
 
-                        {revisaoAprovada && (
+                        {revisaoAprovada && qtdTentativas === 3 && (
 
                             <div className="bg-green-900/20 border border-green-700 rounded-xl p-5">
 
@@ -453,10 +502,10 @@ export default function ResultadoAvaliacao() {
 
                                 <button
                                     onClick={refazerAvaliacao}
-                                    disabled={loading}
+                                    disabled={iniciandoProva}
                                     className="mt-4 bg-green-600 hover:bg-green-700 disabled:opacity-50 px-5 py-3 rounded-xl font-semibold transition"
                                 >
-                                    {loading ? "Iniciando..." : "Refazer prova"}
+                                    {iniciandoProva ? "Iniciando..." : "Refazer prova"}
                                 </button>
 
                             </div>
@@ -468,7 +517,7 @@ export default function ResultadoAvaliacao() {
                         {/* REVISÃO PENDENTE                         */}
                         {/* ========================================= */}
 
-                        {!revisaoAprovada && revisaoPendente && (
+                        {revisaoPendente && qtdTentativas === 3 && (
 
                             <div className="bg-yellow-900/20 border border-yellow-700 rounded-xl p-5">
 
@@ -495,9 +544,17 @@ export default function ResultadoAvaliacao() {
                         {/* MENOS DE 3 TENTATIVAS                    */}
                         {/* ========================================= */}
 
-                        {!revisaoAprovada && !revisaoPendente && qtdTentativas < 2 && (
+                        {qtdTentativas === 2 && resultado.revisaoMateriais?.obrigatoria && !resultado.revisaoMateriais.liberada && (
+                            <div className="rounded-xl border border-amber-700 bg-amber-900/20 p-5">
+                                <h2 className="font-semibold text-amber-200">Reveja os materiais antes da terceira tentativa</h2>
+                                <p className="mt-3 text-sm leading-relaxed text-slate-300">Após duas reprovações, você precisa ler os textos e assistir aos vídeos deste módulo novamente. A terceira prova será liberada automaticamente, sem solicitar autorização ao professor.</p>
+                                <p className="mt-3 text-sm text-amber-100">{resultado.revisaoMateriais.concluidos} de {resultado.revisaoMateriais.total} materiais revistos.</p>
+                                <Link to={`/detalhe-curso?id=${resultado.cursoId}&modulo=${resultado.modulo.id}`} className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue-600 px-5 py-3 font-semibold">Rever materiais do módulo</Link>
+                            </div>
+                        )}
+                        {qtdTentativas < 3 && !(qtdTentativas === 2 && resultado.revisaoMateriais?.obrigatoria && !resultado.revisaoMateriais.liberada) && (
 
-                            <div className="bg-blue-900/10 border border-blue-800 rounded-xlp-5">
+                            <div className="bg-blue-900/10 border border-blue-800 rounded-xl p-5">
 
                                 <p className="font-semibold text-blue-400">
                                     Você pode realizar uma nova tentativa
@@ -505,15 +562,15 @@ export default function ResultadoAvaliacao() {
 
                                 <p className="text-sm text-gray-400 mt-2">
                                     Você realizou {qtdTentativas} de 3 tentativas.
-                                    Aproveite a oportunidade para tentar novamente.
+                                    {qtdTentativas === 1 ? "A segunda prova usa outras questões do banco." : "A terceira prova sorteia questões do banco completo, incluindo questões das provas anteriores."}
                                 </p>
 
                                 <button
                                     onClick={refazerAvaliacao}
-                                    disabled={loading}
+                                    disabled={iniciandoProva}
                                     className="mt-4 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 px-5 py-3 rounded-xl font-semibold transition"
                                 >
-                                    {loading ? "Iniciando..." : "Refazer prova"}
+                                    {iniciandoProva ? "Iniciando..." : "Refazer prova"}
                                 </button>
 
                             </div>
@@ -527,7 +584,7 @@ export default function ResultadoAvaliacao() {
 
                         {!revisaoAprovada &&
                             !revisaoPendente &&
-                            qtdTentativas > 2 &&
+                            qtdTentativas === 3 &&
                             revisaoRejeitada && (
 
                                 <div className="bg-red-900/20 border border-red-700 rounded-xl p-5">
@@ -541,9 +598,17 @@ export default function ResultadoAvaliacao() {
                                         Você pode enviar uma nova solicitação.
                                     </p>
 
+                                    <textarea
+                                        value={justifiativa}
+                                        onChange={(e) => setJustificativa(e.target.value)}
+                                        placeholder="Explique por que precisa de outra tentativa..."
+                                        className="mt-4 w-full min-h-[120px] rounded-xl border border-gray-700 bg-gray-900 p-4 text-white placeholder-gray-500 outline-none focus:border-blue-500 resize-none"
+                                        maxLength={1000}
+                                    />
+
                                     <button
                                         onClick={solicitarRevisao}
-                                        disabled={solicitandoRevisao}
+                                        disabled={!justifiativa.trim() || solicitandoRevisao}
                                         className="mt-4 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 px-5 py-3 rounded-xl font-semibold transition"
                                     >
                                         {solicitandoRevisao
@@ -557,7 +622,7 @@ export default function ResultadoAvaliacao() {
 
                         {/* Revisão aprovada e prova respondida sem nota mínima */}
 
-                        {qtdTentativas > 3 && (
+                        {qtdTentativas >= 4 && (
                             <div className="bg-red-900/10 border border-red-800 rounded-xl p-5">
                                 <p>Você ja realizou todas as tentativas disponíveis.</p>
                             </div>
@@ -565,13 +630,13 @@ export default function ResultadoAvaliacao() {
 
 
                         {/* ========================================= */}
-                        {/* 2 TENTATIVAS - SEM SOLICITAÇÃO          */}
+                        {/* 3 TENTATIVAS - SEM SOLICITAÇÃO          */}
                         {/* ========================================= */}
 
                         {!revisaoAprovada &&
                             !revisaoPendente &&
                             !revisaoRejeitada &&
-                            qtdTentativas == 2 && (
+                            qtdTentativas === 3 && (
 
                                 <div className="bg-red-900/10 border border-red-800 rounded-xl p-5">
 
@@ -580,7 +645,7 @@ export default function ResultadoAvaliacao() {
                                     </p>
 
                                     <p className="text-sm text-gray-400 mt-2">
-                                        Você realizou as 2 tentativas disponíveis
+                                        Você realizou as 3 tentativas disponíveis
                                         para esta avaliação.
                                     </p>
 
@@ -605,16 +670,12 @@ export default function ResultadoAvaliacao() {
                                         {solicitandoRevisao ? "Enviando..." : "Enviar solicitação"}
                                     </button>
 
-                                    {mensagemRevisao && (
-                                        <p className="mt-3 text-sm text-gray-400">
-                                            {mensagemRevisao}
-                                        </p>
-                                    )}
-
                                 </div>
 
                             )}
 
+                        </>
+                        )}
                     </div>
                 )}
 

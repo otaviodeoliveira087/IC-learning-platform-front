@@ -1,307 +1,131 @@
-// src/pages/Courses.tsx
 import { useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { ArrowRight, BookOpen, Search } from "lucide-react";
 import { GetCursos } from "../service/cursoService";
 import NavBar from "../components/NavBar";
-// import { usuarioService } from "../service/usuarioService";
+import CourseCover from "../components/CourseCover";
+
 interface Course {
     cur_id: number;
     cur_titulo: string;
     cur_descricao: string;
     cur_capa_url: string;
-};
+}
 
 export default function Cursos() {
-    const [cursos, setCursos] = useState<Course[]>([]);
-
-    useEffect(() => {
-        const fetchCursos = async () => {
-            const data = await GetCursos();
-            setCursos(data);
-        };
-        fetchCursos();
-
-    }, []);
-
-
-
-    // useEffect(() => {
-    //     const userStorage = localStorage.getItem("user");
-
-    //     // if (userStorage) {
-    //     //     setUser(JSON.parse(userStorage));
-    //     // }
-    // }, []);
-
-    // const userStorage = JSON.parse(localStorage.getItem("user") || "{}");
-
-    // const [estatisticas, setEstatisticas] = useState({
-    //     alunos: 0,
-    //     professores: 0,
-    // });
-
-    // useEffect(() => {
-    //     async function carregarEstatisticas() {
-    //         const data = await usuarioService.GetEstatisticasUsuarios();
-    //         // setEstatisticas(data);
-    //     }
-
-    //     carregarEstatisticas();
-    // }, []);
-
-    // useEffect(() => {
-    //     function atualizarUsuario() {
-    //         // const updatedUser = JSON.parse(localStorage.getItem("user") || "{}");
-
-    //         // setUser({
-    //         //     nome: updatedUser.usu_nome || "",
-    //         //     email: updatedUser.usu_email || ""
-    //         // });
-    //     }
-
-    //     atualizarUsuario();
-
-    //     window.addEventListener("storage", atualizarUsuario);
-
-    //     return () => {
-    //         window.removeEventListener("storage", atualizarUsuario);
-    //     };
-    // }, []);
-
-    const navigate = useNavigate();
-    // const [user, setUser] = useState({
-    //     nome: userStorage.usu_nome || "",
-    //     email: userStorage.usu_email || ""
-    // });
-
-    const handleCardClick = (id: number) => {
-        const userStorage = localStorage.getItem("user");
-
-        if (!userStorage) {
-            alert("Faça login para acessar os detalhes do curso.");
-            navigate("/login");
-            return;
-        }
-
-        navigate(`/detalhe-curso?id=${id}`);
-    };
-
     const [searchParams] = useSearchParams();
-    const [query, setQuery] = useState(searchParams.get("search") || "");
+    return <ConteudoCursos key={searchParams.toString()} buscaInicial={searchParams.get("search") || ""} />;
+}
 
-    useEffect(() => {
-        setQuery(searchParams.get("search") || "");
-    }, [searchParams]);
-
-    const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        setQuery(event.target.value);
-    };
-
+function ConteudoCursos({ buscaInicial }: { buscaInicial: string }) {
+    const navigate = useNavigate();
+    const [cursos, setCursos] = useState<Course[]>([]);
+    const [estado, setEstado] = useState<"carregando" | "pronto" | "erro">("carregando");
+    const [tentativa, setTentativa] = useState(0);
+    const [query, setQuery] = useState(buscaInicial);
+    const termo = query.trim().toLocaleLowerCase("pt-BR");
+    const autenticado = Boolean(localStorage.getItem("user"));
     const cursosFiltrados = cursos.filter((curso) =>
-        curso.cur_titulo.toLowerCase().includes(query.toLowerCase()) ||
-        curso.cur_descricao.toLowerCase().includes(query.toLowerCase())
+        curso.cur_titulo.toLocaleLowerCase("pt-BR").includes(termo)
+        || curso.cur_descricao.toLocaleLowerCase("pt-BR").includes(termo)
     );
 
+    useEffect(() => {
+        let ativo = true;
+        async function fetchCursos() {
+            setEstado("carregando");
+            try {
+                const data = await GetCursos();
+                if (ativo) {
+                    setCursos(data);
+                    setEstado("pronto");
+                }
+            } catch {
+                if (ativo) setEstado("erro");
+            }
+        }
+        void fetchCursos();
+        return () => { ativo = false; };
+    }, [tentativa]);
 
-    const handleSearch = (e: React.FormEvent) => {
-        e.preventDefault();
+    function handleSearch(event: React.FormEvent) {
+        event.preventDefault();
+        navigate(termo ? `/cursos?search=${encodeURIComponent(query.trim())}` : "/cursos", { replace: true });
+    }
 
-        navigate(`/cursos?search=${encodeURIComponent(query)}`);
-
-        setTimeout(() => {
-            document.getElementById("lista-cursos")?.scrollIntoView({
-                behavior: "smooth",
-                block: "start",
-            });
-        }, 100);
-    };
+    function limparBusca() {
+        setQuery("");
+        if (buscaInicial) navigate("/cursos", { replace: true });
+    }
 
     return (
-        <div className="min-h-screen bg-gray-900 text-white relative overflow-hidden border-b border-slate-800 ">
+        <div className="min-h-screen bg-gray-950 text-white">
             <NavBar />
-            <div className="relative bg-gradient-to-r from-blue-600/20 to-cyan-500/10">
-                <section className="relative overflow-hidden border-b border-slate-800">
-
-                    <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-cyan-500/10 blur-3xl" />
-
-                    <div className="relative max-w-7xl mx-auto px-3 py-12 lg:py-24 lg:px-6">
-
-                        <h1 className="text-5xl font-bold">
-                            Explore nossos cursos
-                        </h1>
-
-                        <p className="mt-5 text-gray-400 max-w-2xl">
-                            Aprenda com especialistas e desenvolva habilidades para crescer na sua carreira.
-                        </p>
-
-                        <form onSubmit={handleSearch} className="mt-8 flex">
-                            <input
-                                placeholder="Pesquisar cursos..."
-                                className="flex-1 bg-slate-800 rounded-l-xl px-3 lg:px-5 py-4 outline-none"
-                                value={query}
-                                onChange={handleInputChange}
-                            />
-
-                            <button className="bg-blue-600 px-8 rounded-r-xl hover:bg-blue-700">
-                                Buscar
-                            </button>
-                        </form>
-
-
-                    </div>
-                </section >
-
-
-                <div className="max-w-7xl mx-auto px-6 py-8">
-
-                    <div className="flex flex-wrap gap-3">
-
-                        {[
-                            "Todos",
-                            "Programação",
-                            "Design",
-                            "Marketing",
-                            "DevOps",
-                            "IA",
-                            "Mobile",
-                            "Banco de Dados"
-                        ].map(cat => (
-
-                            <button
-                                key={cat}
-                                className="bg-slate-800 hover:bg-blue-600 px-5 py-2 rounded-full transition"
-                            >
-                                {cat}
-                            </button>
-
-                        ))}
-
-                    </div>
-
-                </div>
-
-                <section className="max-w-7xl mx-auto py-12 px-6">
-
-                    <div className="grid md:grid-cols-4 gap-6">
-
-                        <div className="bg-slate-900 rounded-xl p-6">
-
-                            <h2 className="text-3xl font-bold">
-                                {cursos.length}
-                            </h2>
-
-                            <p className="text-gray-400">
-                                Cursos
-                            </p>
-
-                        </div>
-
-                        <div className="bg-slate-900 rounded-xl p-6">
-
-                            <h2 className="text-3xl font-bold">
-                                +1500
-                                {/* {estatisticas.alunos} */}
-                            </h2>
-
-                            <p className="text-gray-400">
-                                Alunos
-                            </p>
-
-                        </div>
-
-                        <div className="bg-slate-900 rounded-xl p-6">
-
-                            <h2 className="text-3xl font-bold">
-                                97%
-                            </h2>
-
-                            <p className="text-gray-400">
-                                Satisfação
-                            </p>
-
-                        </div>
-
-                        <div className="bg-slate-900 rounded-xl p-6">
-
-                            <h2 className="text-3xl font-bold">
-                                +50
-                                {/* {estatisticas.professores} */}
-                            </h2>
-
-                            <p className="text-gray-400">
-                                Professores
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                </section>
-
-                <hr className="mb-12 mx-30" />
-
-                {cursosFiltrados.length === 0 ? (
-                    <div id="lista-cursos" className="text-center py-20">
-                        <h2 className="text-2xl font-bold">
-                            Nenhum curso encontrado
-                        </h2>
-
-                        <p className="text-gray-400 mt-3">
-                            Tente pesquisar por outro termo.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="grid md:grid-cols-4 gap-6 px-3 pb-6 mx-auto max-w-7xl" id="lista-cursos">
-                        {cursosFiltrados.map((curso) => (
-                            <div
-                                key={curso.cur_id}
-                                onClick={() => handleCardClick(curso.cur_id)}
-                                className="group cursor-pointer bg-gray-800 rounded-2xl overflow-hidden border border-black hover:border-blue-500 transition duration-300"
-                            >
-
-                                <div className="relative overflow-hidden">
-
-                                    <img
-                                        src={curso.cur_capa_url}
-                                        alt={curso.cur_titulo}
-                                        className="w-full h-52 object-cover group-hover:scale-110 transition duration-500"
-                                    />
-
-                                </div>
-
-                                <div className="p-5">
-
-                                    <span className="text-sm text-blue-400">
-                                        Desenvolvimento
-                                    </span>
-
-                                    <h2 className="text-2xl font-bold mt-2 line-clamp-2">
-                                        {curso.cur_titulo}
-                                    </h2>
-
-                                    <p className="text-gray-400 mt-3 line-clamp-3">
-                                        {curso.cur_descricao}
-                                    </p>
-
-                                    <div className="flex justify-between items-center mt-6">
-
-                                        <span className="text-green-400 font-semibold">
-                                            Gratuito
-                                        </span>
-
-                                        <button className="bg-blue-600 px-4 py-2 rounded-lg hover:bg-blue-700">
-                                            Ver curso
-                                        </button>
-
-                                    </div>
-
-                                </div>
-
+            <main>
+                <header className="border-b border-slate-800 bg-slate-900">
+                    <div className="mx-auto max-w-7xl px-4 py-9 sm:px-6 sm:py-12 lg:py-16">
+                        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-blue-300">Catálogo de cursos</p>
+                        <h1 className="max-w-3xl text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">Encontre seu próximo aprendizado</h1>
+                        <p className="mt-4 max-w-xl leading-relaxed text-slate-300">Explore os cursos disponíveis e escolha por onde começar.</p>
+                        <form onSubmit={handleSearch} role="search" className="mt-7 max-w-2xl">
+                            <label htmlFor="busca-cursos" className="sr-only">Pesquisar por título ou descrição</label>
+                            <div className="flex items-center gap-2 rounded-2xl border border-slate-600 bg-gray-950 p-2 focus-within:border-blue-400 sm:gap-3">
+                                <Search className="ml-2 hidden shrink-0 text-slate-400 sm:block" size={20} aria-hidden="true" />
+                                <input id="busca-cursos" type="search" placeholder="O que você quer aprender?" value={query}
+                                    onChange={(event) => setQuery(event.target.value)}
+                                    className="min-w-0 flex-1 rounded-lg bg-transparent px-2 py-3 text-base placeholder:text-slate-400" />
+                                <button type="submit" className="min-h-11 shrink-0 rounded-xl bg-blue-600 px-4 py-3 font-semibold transition-colors hover:bg-blue-500 sm:px-6">Buscar</button>
                             </div>
-                        ))}
+                        </form>
                     </div>
-                )}
-            </div >
-        </div >
+                </header>
+                <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10" aria-labelledby="titulo-lista-cursos">
+                    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-5">
+                        <div>
+                            <h2 id="titulo-lista-cursos" className="text-xl font-semibold">{termo ? "Resultados da busca" : "Cursos disponíveis"}</h2>
+                            <p className="mt-1 text-sm text-slate-400" role="status">
+                                {estado === "pronto" ? `${cursosFiltrados.length} ${cursosFiltrados.length === 1 ? "curso encontrado" : "cursos encontrados"}` : estado === "erro" ? "Catálogo indisponível no momento" : "Buscando cursos…"}
+                            </p>
+                        </div>
+                        {termo && <button type="button" onClick={limparBusca} className="min-h-11 rounded-xl border border-slate-600 px-4 py-2 text-sm font-semibold hover:bg-slate-800">Limpar busca</button>}
+                    </div>
+                    {estado === "carregando" ? (
+                        <p className="rounded-2xl border border-slate-800 bg-slate-900 p-8 text-center text-slate-300" role="status">Carregando cursos...</p>
+                    ) : estado === "erro" ? (
+                        <div className="rounded-2xl border border-red-900/70 bg-slate-900 px-5 py-12 text-center" role="alert">
+                            <h3 className="text-xl font-semibold">Não foi possível carregar os cursos</h3>
+                            <p className="mt-3 text-slate-300">Confira sua conexão e tente novamente.</p>
+                            <button type="button" onClick={() => setTentativa((atual) => atual + 1)} className="mt-6 min-h-11 rounded-xl bg-blue-600 px-6 py-3 font-semibold hover:bg-blue-500">Tentar novamente</button>
+                        </div>
+                    ) : cursosFiltrados.length === 0 ? (
+                        <div className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 px-5 py-14 text-center">
+                            <BookOpen size={32} className="mx-auto mb-4 text-blue-300" aria-hidden="true" />
+                            <h3 className="text-xl font-semibold">{cursos.length === 0 ? "Ainda não há cursos publicados" : "Nenhum curso encontrado"}</h3>
+                            <p className="mt-3 text-slate-300">{cursos.length === 0 ? "Volte em breve para conferir as novidades." : "Tente outro título ou uma palavra da descrição."}</p>
+                        </div>
+                    ) : (
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            {cursosFiltrados.map((curso) => (
+                                <Link key={curso.cur_id} to={autenticado ? `/detalhe-curso?id=${curso.cur_id}` : "/login"}
+                                    state={autenticado ? undefined : { message: "Entre na sua conta para acessar os detalhes do curso." }}
+                                    aria-labelledby={`curso-${curso.cur_id}`}
+                                    className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-700/70 bg-slate-900 transition-colors hover:border-blue-400">
+                                    <CourseCover src={curso.cur_capa_url} title={curso.cur_titulo} />
+                                    <div className="flex flex-1 flex-col p-5 sm:p-6">
+                                        <p className="text-xs font-semibold uppercase tracking-wider text-blue-300">Curso online</p>
+                                        <h3 id={`curso-${curso.cur_id}`} className="mt-3 break-words text-xl font-semibold leading-snug">{curso.cur_titulo}</h3>
+                                        <p className="mt-3 line-clamp-3 break-words text-sm leading-relaxed text-slate-300">{curso.cur_descricao}</p>
+                                        <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-6">
+                                            <span className="text-sm font-medium text-emerald-300">Gratuito</span>
+                                            <span className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold group-hover:bg-blue-500">Ver curso <ArrowRight size={16} aria-hidden="true" /></span>
+                                        </div>
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                    )}
+                </section>
+            </main>
+        </div>
     );
 }

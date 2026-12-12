@@ -39,7 +39,7 @@ export default function Home() {
           <div className="">
 
             <span className="bg-blue-500/20 text-blue-300 px-4 py-2 rounded-full text-sm">
-              Mais de 100 cursos disponíveis
+              Aprenda no seu ritmo
             </span>
 
             <h1 className="mt-6 md:text-6xl text-3xl font-extrabold leading-tight">
@@ -51,7 +51,7 @@ export default function Home() {
 
             <p className="mt-6 md:text-xl text-lg text-gray-400">
               Cursos online com professores especializados.
-              Aprenda no seu ritmo e receba certificado ao concluir.
+              Aprenda no seu ritmo e acompanhe seu progresso.
             </p>
 
             {/* Pesquisa */}
@@ -129,11 +129,11 @@ export default function Home() {
             <Laptop className="text-blue-500 mb-4" size={40} />
 
             <h2 className="text-2xl font-bold">
-              Aulas práticas
+              Materiais organizados
             </h2>
 
             <p className="text-gray-400 mt-3">
-              Aprenda construindo projetos reais.
+              Encontre os conteúdos de cada módulo em um só lugar.
             </p>
 
           </div>
@@ -143,11 +143,11 @@ export default function Home() {
             <Clock3 className="text-blue-500 mb-4" size={40} />
 
             <h2 className="text-2xl font-bold">
-              Acesso vitalício
+              No seu ritmo
             </h2>
 
             <p className="text-gray-400 mt-3">
-              Estude quando quiser.
+              Retome os materiais e acompanhe o que já concluiu.
             </p>
 
           </div>
@@ -157,11 +157,11 @@ export default function Home() {
             <Award className="text-blue-500 mb-4" size={40} />
 
             <h2 className="text-2xl font-bold">
-              Certificado
+              Resultados
             </h2>
 
             <p className="text-gray-400 mt-3">
-              Valorize seu currículo.
+              Consulte suas notas e acompanhe o progresso.
             </p>
 
           </div>
@@ -175,7 +175,7 @@ export default function Home() {
       <section className="max-w-7xl mx-auto px-6 py-20">
 
         <h2 className="text-4xl font-bold mb-10">
-          Explore categorias
+          Explore temas
         </h2>
 
         <div className="grid md:grid-cols-4 gap-6">
@@ -193,7 +193,7 @@ export default function Home() {
 
             <div
               key={cat}
-              className="bg-slate-900 p-8 rounded-2xl border border-slate-800 hover:border-blue-500 hover:-translate-y-1 transition cursor-pointer"
+              className="bg-slate-900 p-8 rounded-2xl border border-slate-800"
             >
               <BookOpen className="mb-4 text-blue-500" />
 
@@ -254,11 +254,11 @@ export default function Home() {
               <Award size={50} className="mx-auto text-blue-500" />
 
               <h3 className="mt-5 text-xl font-bold">
-                Conquiste seu certificado
+                Acompanhe seus resultados
               </h3>
 
               <p className="text-gray-400 mt-2">
-                Complete o curso e receba seu certificado.
+                Confira suas notas e atividades concluídas na área do aluno.
               </p>
 
             </div>

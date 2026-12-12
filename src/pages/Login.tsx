@@ -1,8 +1,9 @@
 // src/pages/Login.tsx
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { VerifyLogin } from "../service/auth";
 import { useNavigate } from "react-router-dom";
+import axios from "axios";
 
 export default function Login() {
 
@@ -14,13 +15,21 @@ export default function Login() {
     });
 
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const location = useLocation();
+    const mensagemCadastro = typeof location.state?.message === "string" ? location.state.message : null;
+    const [erro, setErro] = useState<string | null>(null);
+    const [entrando, setEntrando] = useState(false);
 
-    function handleChange(e: any) {
+    function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
         setForm({ ...form, [e.target.name]: e.target.value });
     }
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        if (entrando) return;
+        setEntrando(true);
+        setErro(null);
 
         try {
             const response = await VerifyLogin(form.usu_email, form.usu_senha);
@@ -36,35 +45,48 @@ export default function Login() {
             } else {
                 navigate("/cursos");
             }
-        } catch (error: any) {
-            console.error(error);
-
-            if (error.response?.data?.message) {
-                alert(error.response.data.message);
-            } else {
-                alert("Erro ao fazer login");
-            }
+        } catch (error: unknown) {
+            const mensagem = axios.isAxiosError(error) ? error.response?.data?.message : null;
+            const texto = typeof mensagem === "string" ? mensagem :
+                Array.isArray(mensagem) ? mensagem.filter((item: unknown): item is string => typeof item === "string").join(" ") : "";
+            const status = axios.isAxiosError(error) ? error.response?.status : null;
+            setErro(status === 401
+                ? "Confira seu e-mail e senha. Professores precisam de cadastro aprovado para entrar."
+                : texto || "Não foi possível entrar. Tente novamente.");
+        } finally {
+            setEntrando(false);
         }
     };
     return (
         <>
-            <div className="min-h-screen flex items-center flex-col justify-center bg-gray-900 text-white">
-                <h1 className="mb-5"><strong>
+            <div className="min-h-screen flex items-center flex-col justify-center bg-gray-900 text-white px-4 py-8">
+                <p className="mb-5"><strong>
                     <Link to="/" className="text-blue-400">
                         IC Learn Platform
                     </Link>
-                </strong></h1>
+                </strong></p>
 
-                <div className="bg-gray-800 p-8 rounded-xl w-full max-w-md">
+                <div className="bg-gray-800 p-5 sm:p-8 rounded-xl w-full max-w-md">
 
-                    <h2 className="text-2xl font-bold mb-6 text-center">
+                    <h1 className="text-2xl font-bold mb-6 text-center">
                         Entrar
-                    </h2>
+                    </h1>
 
-                    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+                    {searchParams.get("session") === "expired" && (
+                        <p role="status" className="mb-4 text-amber-200">
+                            Sua sessão expirou ou foi encerrada. Entre novamente para continuar.
+                        </p>
+                    )}
+
+                    {mensagemCadastro && <p role="status" className="mb-4 rounded-lg border border-emerald-700 bg-emerald-950/40 p-3 text-emerald-200">{mensagemCadastro}</p>}
+                    {erro && <p role="alert" className="mb-4 rounded-lg border border-red-800 bg-red-950/40 p-3 text-red-200">{erro}</p>}
+                    <form onSubmit={handleSubmit} aria-busy={entrando} className="flex flex-col gap-4">
+                        <label htmlFor="usu_email">E-mail</label>
                         <input
                             type="email"
                             name="usu_email"
+                            id="usu_email"
+                            autoComplete="username"
                             placeholder="Email"
                             value={form.usu_email}
                             onChange={handleChange}
@@ -72,11 +94,13 @@ export default function Login() {
                             required
                         />
 
+                        <label htmlFor="usu_senha">Senha</label>
                         <div className="relative">
                             <input
                                 type={mostrarSenha ? "text" : "password"}
                                 name="usu_senha"
                                 id="usu_senha"
+                                autoComplete="current-password"
                                 placeholder="Senha"
                                 value={form.usu_senha}
                                 onChange={handleChange}
@@ -129,9 +153,10 @@ export default function Login() {
 
                         <button
                             type="submit"
-                            className="bg-blue-600 p-3 rounded-lg hover:bg-blue-700"
+                            disabled={entrando}
+                            className="bg-blue-600 p-3 rounded-lg hover:bg-blue-700 disabled:opacity-60"
                         >
-                            Entrar
+                            {entrando ? "Entrando..." : "Entrar"}
                         </button>
                     </form>
 
